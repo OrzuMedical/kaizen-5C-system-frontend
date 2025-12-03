@@ -19,9 +19,9 @@ import {
 import { useMemo } from "react";
 import { AxiosError } from "axios";
 import { useLoginByPassword } from "../../lib/hooks";
-import { DEPARTMENTS } from "@/shared/common/departments.constants";
 import { useUserStore } from "@/entities/user";
 import { setAccessToken } from "@/shared/lib/auth";
+import { DEPARTMENTS_OPTIONS } from "@/shared/constants/departments";
 
 interface AuthFormValues {
   password: string;
@@ -45,7 +45,7 @@ export const TestRunnerAuthForm = () => {
   });
 
   const departmentData = useMemo(() => {
-    const departmentNames = Object.values(DEPARTMENTS);
+    const departmentNames = Object.values(DEPARTMENTS_OPTIONS);
 
     return departmentNames.map((name) => ({
       label: name,

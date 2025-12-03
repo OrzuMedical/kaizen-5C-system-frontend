@@ -27,6 +27,7 @@ import type { UserSolutionItem } from "@/entities/analytics/model/types";
 // ⚠️ Замените на ваш фактический путь к хуку
 import { useUserAllSolutions } from "@/features/analystics/lib/hooks";
 import { useNavigate } from "react-router-dom";
+import { DEPARTMENTS_OPTIONS } from "@/shared/constants/departments";
 
 // 1. ВЫНЕСЕННЫЕ КОМПОНЕНТЫ И ХУКИ (для стабильного порядка вызовов)
 // --- Компонент управления фильтрами ---
@@ -58,7 +59,7 @@ const FilterControls = ({
     />
     <Select
       placeholder="Все Отделы"
-      data={["Все Отделы", "IT Отдел", "HR Отдел"]}
+      data={DEPARTMENTS_OPTIONS}
       value={departmentFilter}
       onChange={(value) => onDepartmentFilterChange(value || "Все Отделы")}
       leftSection={<IconListDetails size={16} />}

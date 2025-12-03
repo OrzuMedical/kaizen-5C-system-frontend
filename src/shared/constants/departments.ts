@@ -1,0 +1,13 @@
+export const DEPARTMENTS_OPTIONS = [
+  "MUOLAJA",
+  "FIZIOTERAPIYA",
+  "FITOCHOY",
+  "REGISTRATURA",
+  "PARAFIN",
+  "BOCHKA",
+  "OSHXONA",
+  "OMBOR",
+  "DORIXONA",
+  "XAMSHIRA",
+  "BOSH DOCTOR",
+];

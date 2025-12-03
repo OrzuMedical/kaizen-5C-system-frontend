@@ -1,4 +1,5 @@
 
+import { DEPARTMENTS_OPTIONS } from "@/shared/constants/departments";
 import { Button, Flex, Select, TextInput } from "@mantine/core";
 import { IconCircleFilled, IconFilterStar, IconListDetails, IconSearch } from "@tabler/icons-react";
 
@@ -29,7 +30,7 @@ export const FilterControls = ({
         />
         <Select
             placeholder="Все Отделы"
-            data={['Все Отделы', 'IT Отдел', 'HR Отдел']} 
+            data={DEPARTMENTS_OPTIONS} 
             value={departmentFilter}
             onChange={(value) => onDepartmentFilterChange(value || "Все Отделы")}
             leftSection={<IconListDetails size={16} />}
