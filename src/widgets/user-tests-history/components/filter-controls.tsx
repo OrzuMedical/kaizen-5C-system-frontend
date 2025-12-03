@@ -1,48 +1,54 @@
-
 import { DEPARTMENTS_OPTIONS } from "@/shared/constants/departments";
 import { Button, Flex, Select, TextInput } from "@mantine/core";
-import { IconCircleFilled, IconFilterStar, IconListDetails, IconSearch } from "@tabler/icons-react";
+import {
+  IconCircleFilled,
+  IconFilterStar,
+  IconListDetails,
+  IconSearch,
+} from "@tabler/icons-react";
 
 interface FilterControlsProps {
-    searchTerm: string;
-    onSearchChange: (value: string) => void;
-    departmentFilter: string;
-    onDepartmentFilterChange: (value: string) => void;
-    branchFilter: string;
-    onBranchFilterChange: (value: string) => void;
+  searchTerm: string;
+  onSearchChange: (value: string) => void;
+  departmentFilter: string;
+  onDepartmentFilterChange: (value: string) => void;
+  branchFilter: string;
+  onBranchFilterChange: (value: string) => void;
 }
 
 export const FilterControls = ({
-    searchTerm,
-    onSearchChange,
-    departmentFilter,
-    onDepartmentFilterChange,
-    branchFilter,
-    onBranchFilterChange,
+  searchTerm,
+  onSearchChange,
+  departmentFilter,
+  onDepartmentFilterChange,
+  branchFilter,
+  onBranchFilterChange,
 }: FilterControlsProps) => (
-    <Flex gap="md" mb="xl" align="center">
-        <TextInput
-            placeholder="Поиск по названию теста"
-            leftSection={<IconSearch size={16} />}
-            value={searchTerm}
-            onChange={(event) => onSearchChange(event.currentTarget.value)}
-            style={{ flexGrow: 1 }}
-        />
-        <Select
-            placeholder="Все Отделы"
-            data={DEPARTMENTS_OPTIONS} 
-            value={departmentFilter}
-            onChange={(value) => onDepartmentFilterChange(value || "Все Отделы")}
-            leftSection={<IconListDetails size={16} />}
-        />
-        <Select
-            placeholder="Все Филиалы"
-            data={['Все Филиалы', 'Москва', 'Санкт-Петербург']} 
-            value={branchFilter}
-            onChange={(value) => onBranchFilterChange(value || "Все Филиалы")}
-            leftSection={<IconCircleFilled size={16} />}
-        />
-        {/* ⚠️ Компонент DateRangePicker должен быть здесь */}
-        <Button variant="default" leftSection={<IconFilterStar size={16} />}>Фильтр</Button>
-    </Flex>
+  <Flex gap="md" mb="xl" align="center">
+    <TextInput
+      placeholder="Поиск по названию теста"
+      leftSection={<IconSearch size={16} />}
+      value={searchTerm}
+      onChange={(event) => onSearchChange(event.currentTarget.value)}
+      style={{ flexGrow: 1 }}
+    />
+    <Select
+      placeholder="Все Отделы"
+      data={DEPARTMENTS_OPTIONS}
+      value={departmentFilter}
+      onChange={(value) => onDepartmentFilterChange(value || "Все Отделы")}
+      leftSection={<IconListDetails size={16} />}
+    />
+    <Select
+      placeholder="Все Филиалы"
+      data={["Все Филиалы", "Москва", "Санкт-Петербург"]}
+      value={branchFilter}
+      onChange={(value) => onBranchFilterChange(value || "Все Филиалы")}
+      leftSection={<IconCircleFilled size={16} />}
+    />
+    {/* ⚠️ Компонент DateRangePicker должен быть здесь */}
+    <Button variant="default" leftSection={<IconFilterStar size={16} />}>
+      Фильтр
+    </Button>
+  </Flex>
 );
