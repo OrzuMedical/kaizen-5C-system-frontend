@@ -14,7 +14,7 @@ import {
 import { notifications } from "@mantine/notifications";
 import {
   IconArrowRight,
-  IconPlayerSkipForward,
+  // IconPlayerSkipForward,
   IconCheck,
 } from "@tabler/icons-react";
 
@@ -260,7 +260,7 @@ export const TestRunnerWidget = () => {
           backgroundColor: "white",
         }}
       >
-        <Button
+        {/* <Button
           variant="outline"
           color="red"
           size="lg"
@@ -269,7 +269,7 @@ export const TestRunnerWidget = () => {
           disabled={submitMutation.isPending}
         >
           Пропустить
-        </Button>
+        </Button> */}
 
         <Button
           variant="filled"
