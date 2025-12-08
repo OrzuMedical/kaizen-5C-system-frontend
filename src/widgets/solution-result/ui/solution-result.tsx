@@ -242,7 +242,7 @@ export const SolutionResultWidget = () => {
             mt="xs"
             c={scorePercent >= 70 ? "green" : "orange"}
           >
-            {scorePercent}%
+            {scorePercent}
           </Text>
         </Paper>
         <Paper shadow="xs" p="md" withBorder>

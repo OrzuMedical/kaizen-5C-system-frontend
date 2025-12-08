@@ -29,7 +29,7 @@ export const BranchReportWidget = ({
             <tr>
               <th>Филиал</th>
               <th>Пройдено тестов</th>
-              <th>Средний %</th>
+              <th>Средний</th>
             </tr>
           </thead>
           <tbody>
@@ -37,7 +37,7 @@ export const BranchReportWidget = ({
               <tr key={b.branchName}>
                 <td>{b.branchName}</td>
                 <td>{b.testsCompletedCount}</td>
-                <td>{b.averageScorePercent}%</td>
+                <td>{b.averageScorePercent}</td>
               </tr>
             ))}
           </tbody>
