@@ -1,6 +1,6 @@
 import {
   createBrowserRouter,
-  Navigate,
+  // Navigate,
   RouterProvider,
 } from "react-router-dom";
 import { APP_PATHS } from "@/shared/constants/app-paths";
@@ -58,10 +58,10 @@ const router = createBrowserRouter([
     element: <LoginPage />,
     path: APP_PATHS.LOGIN,
   },
-  {
-    path: "*",
-    element: <Navigate to={APP_PATHS.HOME} />,
-  },
+  // {
+  //   path: "*",
+  //   element: <Navigate to={APP_PATHS.HOME} />,
+  // },
 ]);
 
 export const ReactRouterProvider = ({}) => {
