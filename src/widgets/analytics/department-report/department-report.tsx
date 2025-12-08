@@ -48,7 +48,7 @@ export const DepartmentReportWidget = ({
                 <tr key={d.departmentName}>
                   <td>{d.departmentName}</td>
                   <td>{d.testsCompletedCount}</td>
-                  <td>{d.averageScorePercent}%</td>
+                  <td>{d.averageScorePercent}</td>
                 </tr>
               ))}
             </tbody>

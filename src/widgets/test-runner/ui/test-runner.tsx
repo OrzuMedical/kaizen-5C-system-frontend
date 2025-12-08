@@ -164,21 +164,21 @@ export const TestRunnerWidget = () => {
     }
   };
 
-  const handleSkip = () => {
-    if (currentQuestion && !userAnswersMap.has(currentQuestion.id)) {
-      handleAnswerChange({
-        questionId: currentQuestion.id,
-        selectedAnswerIds: null,
-        userAnswerText: null,
-      });
-    }
+  // const handleSkip = () => {
+  //   if (currentQuestion && !userAnswersMap.has(currentQuestion.id)) {
+  //     handleAnswerChange({
+  //       questionId: currentQuestion.id,
+  //       selectedAnswerIds: null,
+  //       userAnswerText: null,
+  //     });
+  //   }
 
-    if (isLastQuestion) {
-      handleFinishTest();
-    } else {
-      setCurrentQuestionIndex((prev) => prev + 1);
-    }
-  };
+  //   if (isLastQuestion) {
+  //     handleFinishTest();
+  //   } else {
+  //     setCurrentQuestionIndex((prev) => prev + 1);
+  //   }
+  // };
 
   if (isLoadingStructure) {
     return (
