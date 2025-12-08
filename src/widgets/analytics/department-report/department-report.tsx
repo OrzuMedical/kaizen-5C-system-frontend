@@ -32,7 +32,7 @@ export const DepartmentReportWidget = ({
       <Stack>
         <Title order={4}>Отчет по отделениям</Title>
         <Text size="sm">Scope: {data.scope}</Text>
-        <Text size="sm">Средний балл: {data.overallAverageScore}%</Text>
+        <Text size="sm">Средний балл: {data.overallAverageScore}</Text>
 
         <ScrollArea style={{ maxHeight: 240 }}>
           <Table striped highlightOnHover>
