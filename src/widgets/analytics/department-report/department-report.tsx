@@ -40,7 +40,7 @@ export const DepartmentReportWidget = ({
               <tr>
                 <th>Отделение</th>
                 <th>Пройдено тестов</th>
-                <th>Средний %</th>
+                <th>Средний</th>
               </tr>
             </thead>
             <tbody>

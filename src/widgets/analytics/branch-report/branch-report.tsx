@@ -22,7 +22,7 @@ export const BranchReportWidget = ({
     <Card shadow="sm">
       <Stack>
         <Title order={4}>Отчет по филиалам</Title>
-        <Text size="sm">Средний балл: {data.overallAverageScore}%</Text>
+        <Text size="sm">Средний балл: {data.overallAverageScore}</Text>
 
         <Table striped highlightOnHover>
           <thead>
