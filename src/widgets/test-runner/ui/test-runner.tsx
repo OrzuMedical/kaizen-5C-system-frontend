@@ -150,16 +150,22 @@ export const TestRunnerWidget = () => {
   };
 
   const handleNext = () => {
+    if (!currentQuestion) return;
+
+    if (!isAnswered) {
+      notifications.show({
+        title: "Внимание",
+        message: "Пожалуйста, выберите ответ перед переходом.",
+        color: "red",
+      });
+      return;
+    }
+
+    // Если это последний вопрос, завершаем тест
     if (isLastQuestion) {
       handleFinishTest();
     } else {
-      if (!isAnswered && currentQuestion) {
-        handleAnswerChange({
-          questionId: currentQuestion.id,
-          selectedAnswerIds: null,
-          userAnswerText: null,
-        });
-      }
+      // Переходим к следующему вопросу
       setCurrentQuestionIndex((prev) => prev + 1);
     }
   };
