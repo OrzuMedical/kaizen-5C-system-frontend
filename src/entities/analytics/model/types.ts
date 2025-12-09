@@ -6,7 +6,7 @@ export interface FrequentError {
 export interface BranchStat {
   branchName: string;
   testsCompletedCount: number;
-  averageScorePercent: number; // 0..100
+  averageScore: string;
 }
 
 export interface BranchReport {
@@ -16,7 +16,7 @@ export interface BranchReport {
 
 export interface DepartmentStat {
   departmentName: string;
-  averageScorePercent: number;
+  averageScore: string;
   testsCompletedCount: number;
 }
 

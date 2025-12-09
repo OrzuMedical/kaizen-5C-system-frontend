@@ -27,6 +27,8 @@ export const DepartmentReportWidget = ({
 
   if (isError || !data) return <Text color="red">Ошибка загрузки отчета</Text>;
 
+  console.log(data)
+
   return (
     <Card shadow="sm">
       <Stack>
@@ -35,23 +37,23 @@ export const DepartmentReportWidget = ({
         <Text size="sm">Средний балл: {data.overallAverageScore}</Text>
 
         <ScrollArea style={{ maxHeight: 240 }}>
-          <Table striped highlightOnHover>
-            <thead>
-              <tr>
-                <th>Отделение</th>
-                <th>Пройдено тестов</th>
-                <th>Средний</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table striped highlightOnHover withTableBorder withColumnBorders>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Отделение</Table.Th>
+                <Table.Th>Пройдено тестов</Table.Th>
+                <Table.Th>Средний</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {data.departmentStats.map((d) => (
-                <tr key={d.departmentName}>
-                  <td>{d.departmentName}</td>
-                  <td>{d.testsCompletedCount}</td>
-                  <td>{d.averageScorePercent}</td>
-                </tr>
+                <Table.Tr key={d.departmentName}>
+                  <Table.Th>{d.departmentName}</Table.Th>
+                  <Table.Th>{d.testsCompletedCount}</Table.Th>
+                  <Table.Th>{d.averageScore}</Table.Th>
+                </Table.Tr>
               ))}
-            </tbody>
+            </Table.Tbody>
           </Table>
         </ScrollArea>
 

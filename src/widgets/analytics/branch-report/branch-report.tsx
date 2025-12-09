@@ -24,23 +24,23 @@ export const BranchReportWidget = ({
         <Title order={4}>Отчет по филиалам</Title>
         <Text size="sm">Средний балл: {data.overallAverageScore}</Text>
 
-        <Table striped highlightOnHover>
-          <thead>
-            <tr>
-              <th>Филиал</th>
-              <th>Пройдено тестов</th>
-              <th>Средний</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table striped highlightOnHover withTableBorder withColumnBorders>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Филиал</Table.Th>
+              <Table.Th>Пройдено тестов</Table.Th>
+              <Table.Th>Средний</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {data.branchStats.map((b) => (
-              <tr key={b.branchName}>
-                <td>{b.branchName}</td>
-                <td>{b.testsCompletedCount}</td>
-                <td>{b.averageScorePercent}</td>
-              </tr>
+              <Table.Tr key={b.branchName}>
+                <Table.Td>{b.branchName}</Table.Td>
+                <Table.Td>{b.testsCompletedCount}</Table.Td>
+                <Table.Td>{b.averageScore}</Table.Td>
+              </Table.Tr>
             ))}
-          </tbody>
+          </Table.Tbody>
         </Table>
       </Stack>
     </Card>

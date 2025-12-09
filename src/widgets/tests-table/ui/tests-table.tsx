@@ -48,7 +48,7 @@ const useTestColumns = (
         label: "Группы",
         sortable: false,
         render: (test: TestItem) => (
-          <Group gap="xs" wrap="wrap">
+          <Group maw={200} gap="xs" wrap="wrap">
             {test.groupsNames.map((group) => (
               <Badge
                 key={group}
@@ -67,17 +67,9 @@ const useTestColumns = (
         label: "Ссылка на теста",
         sortable: false,
         render: (test: TestItem) => (
-          <Group gap="xs" wrap="wrap">
-            {test.groupsNames.map((group) => (
-              <Link
-                key={group}
-                color={getGroupColor(group)}
-                to={`${import.meta.env.VITE_APP_URL}/tests/${test.id}`}
-              >
-                {`${import.meta.env.VITE_APP_URL}/tests/${test.id}`}
-              </Link>
-            ))}
-          </Group>
+          <Link to={`${import.meta.env.VITE_APP_URL}/tests/${test.id}`}>
+            {`${import.meta.env.VITE_APP_URL}/tests/${test.id}`}
+          </Link>
         ),
       },
       {
