@@ -16,8 +16,11 @@ export interface BranchReport {
 
 export interface DepartmentStat {
   departmentName: string;
-  averageScore: string;
   testsCompletedCount: number;
+  averageScore: number;
+  groupAverages: Record<string, number>;
+  lastUserName: string;
+  lastTestDate: string | Date;
 }
 
 export interface DepartmentReport {
