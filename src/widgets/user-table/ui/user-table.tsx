@@ -47,8 +47,8 @@ const useUserColumns = (
   const columns = useMemo(
     () => [
       {
-        key: "login" as const,
-        label: "Имя / Email",
+        key: "firstName" as const,
+        label: "Имя",
         sortable: true,
         render: (user: UserItem) => (
           <Group
@@ -61,17 +61,17 @@ const useUserColumns = (
               src={undefined}
               radius="xl"
               size="md"
-              alt={user.firstName || user.login}
+              alt={user.firstName || ""}
               style={{ minWidth: rem(32) }}
             />
             <Text fw={600} truncate="end">
-              {user.firstName || user.login}
+              {user.firstName}
             </Text>
           </Group>
         ),
       },
       // Колонка для отображения только имени (если нужно)
-      { key: "firstName" as const, label: "Имя", sortable: false },
+      { key: "login" as const, label: "Логин", sortable: false },
       {
         key: "branch" as const,
         label: "Филиал",
