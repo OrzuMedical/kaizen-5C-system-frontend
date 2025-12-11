@@ -9,5 +9,6 @@ export const DEPARTMENTS_OPTIONS = [
   "BOCHKA",
   "OSHXONA",
   "OMBOR (СКЛАД)",
+  "OMBOR ХОЗ.",
   "DORIXONA",
 ];
