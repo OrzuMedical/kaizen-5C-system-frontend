@@ -5,6 +5,7 @@ export const DEPARTMENTS_OPTIONS = [
   "FITOCHOY",
   "REGISTRATURA",
   "KASSA",
+  "XIJOMA",
   "PARAFIN",
   "BOCHKA",
   "OSHXONA",
