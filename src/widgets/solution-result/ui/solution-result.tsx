@@ -175,7 +175,7 @@ export const SolutionResultWidget = () => {
 
   const averageScore5 =
     totalPointsPossible > 0
-      ? Number(((score / totalPointsPossible) * 5).toFixed(1))
+      ? Number(((score / totalPointsPossible) * 5).toFixed(2))
       : 0;
 
   const correctCount = solution.answers.filter((a) => a.isCorrect).length;
