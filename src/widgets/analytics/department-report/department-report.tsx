@@ -55,6 +55,7 @@ export const DepartmentReportWidget = ({
     );
   };
 
+
   return (
     <Card shadow="sm">
       <Stack>
@@ -64,7 +65,7 @@ export const DepartmentReportWidget = ({
             <Text size="sm" fw={700}>Общий ср. балл: {data.overallAverageScore}</Text>
         </Group>
 
-        <ScrollArea style={{ maxHeight: 300 }}> {/* Чуть увеличил высоту, т.к. ячейки стали выше */}
+        <ScrollArea > {/* Чуть увеличил высоту, т.к. ячейки стали выше */}
           <Table striped highlightOnHover withTableBorder withColumnBorders verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
@@ -75,7 +76,6 @@ export const DepartmentReportWidget = ({
             <Table.Tbody>
               {data.departmentStats.map((d) => (
                 <Table.Tr key={d.departmentName}>
-                  
                   <Table.Td>
                     <Tooltip 
                         label={renderGroupTooltip(d.groupAverages)} 
@@ -91,7 +91,6 @@ export const DepartmentReportWidget = ({
                         {d.departmentName}
                       </Box>
                     </Tooltip>
-
                     {/* Добавленные данные: Кто и когда */}
                     <Box mt={4}>
                       <Text size="xs" c="dimmed" lh={1.3}>

@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { useParams, Navigate, useNavigate } from "react-router-dom"; // ⭐️ Добавлено: useNavigate
+import { useParams, Navigate, useNavigate } from "react-router-dom";
 import {
   Box,
   Title,
@@ -16,6 +16,8 @@ import { IconCheck, IconX } from "@tabler/icons-react";
 
 import { useGetSolutionById } from "@/features/solution/hooks/use-testing";
 import { APP_PATHS } from "@/shared/constants/app-paths";
+
+/* ===================== TYPES ===================== */
 
 interface FullSolutionResult {
   id: number;
@@ -40,42 +42,31 @@ interface FullSolutionResult {
 
 type AnswerItem = FullSolutionResult["answers"][0];
 
-// --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
+/* ===================== HELPERS ===================== */
 
 const getCorrectAnswerDisplay = (answerItem: AnswerItem): string => {
-  const question = answerItem.question;
-
-  if (!question.answers || question.answers.length === 0) {
-    return "—";
-  }
-
-  const correctAnswers = question.answers
-    .filter((a) => a.isCorrect)
-    .map((a) => a.text);
-
-  return correctAnswers.join(" / ") || "Нет правильного варианта";
+  const answers = answerItem.question.answers || [];
+  const correct = answers.filter((a) => a.isCorrect).map((a) => a.text);
+  return correct.length ? correct.join(" / ") : "—";
 };
 
 const getUserAnswerDisplay = (answerItem: AnswerItem): string => {
-  if (answerItem.userAnswerText) {
-    return answerItem.userAnswerText;
-  }
+  if (answerItem.userAnswerText) return answerItem.userAnswerText;
 
-  if (answerItem.selectedAnswerIds && answerItem.selectedAnswerIds.length > 0) {
-    const questionAnswers = answerItem.question.answers || [];
-
-    const selectedTexts = answerItem.selectedAnswerIds.map((selectedId) => {
-      const foundAnswer = questionAnswers.find((a) => a.id === selectedId);
-      return foundAnswer ? foundAnswer.text : "Неизвестный ответ";
-    });
-
-    return selectedTexts.join(", ");
+  if (answerItem.selectedAnswerIds?.length) {
+    return answerItem.selectedAnswerIds
+      .map(
+        (id) =>
+          answerItem.question.answers.find((a) => a.id === id)?.text ??
+          "Неизвестный ответ"
+      )
+      .join(", ");
   }
 
   return "Нет ответа";
 };
 
-// --- КОМПОНЕНТ РЕНДЕРИНГА ВОПРОСА ---
+/* ===================== QUESTION ITEM ===================== */
 
 interface QuestionResultProps {
   answer: AnswerItem;
@@ -87,44 +78,35 @@ const QuestionResultItem: React.FC<QuestionResultProps> = ({
   questionNumber,
 }) => {
   const isCorrect = answer.isCorrect;
-  const statusColor = isCorrect ? "green" : "red";
   const StatusIcon = isCorrect ? IconCheck : IconX;
-
-  const userResponseText = getUserAnswerDisplay(answer);
-  const correctAnswerText = getCorrectAnswerDisplay(answer);
 
   return (
     <Paper p="md" mt="md" withBorder style={{ breakInside: "avoid" }}>
-      {" "}
-      {/* breakInside: avoid для PDF */}
       <Group justify="space-between" align="flex-start">
         <Box style={{ flex: 1 }}>
-          <Text fw={700} size="md">
+          <Text fw={700}>
             Вопрос {questionNumber}: {answer.question.text}
           </Text>
 
-          <Text c="dimmed" size="sm" mt="xs">
+          <Text size="sm" mt="xs">
             Ответ пользователя:
-            <span
+            <b
               style={{
-                fontWeight: 600,
-                marginLeft: "4px",
+                marginLeft: 4,
                 color: `var(--mantine-color-${isCorrect ? "green" : "red"}-6)`,
               }}
             >
-              {userResponseText}
-            </span>
+              {getUserAnswerDisplay(answer)}
+            </b>
           </Text>
 
-          <Text size="sm" mt={rem(2)}>
+          <Text size="sm">
             Правильный ответ:
-            <span style={{ fontWeight: 600, marginLeft: "4px" }}>
-              {correctAnswerText}
-            </span>
+            <b style={{ marginLeft: 4 }}>{getCorrectAnswerDisplay(answer)}</b>
           </Text>
 
-          <Text size="sm" c="dimmed" mt={rem(5)}>
-            Баллы: {answer.pointsEarned} из {answer.question.points}
+          <Text size="sm" c="dimmed">
+            Баллы: {answer.pointsEarned} / {answer.question.points}
           </Text>
         </Box>
 
@@ -132,8 +114,7 @@ const QuestionResultItem: React.FC<QuestionResultProps> = ({
           style={{
             width: rem(24),
             height: rem(24),
-            color: `var(--mantine-color-${statusColor}-6)`,
-            flexShrink: 0,
+            color: `var(--mantine-color-${isCorrect ? "green" : "red"}-6)`,
           }}
         />
       </Group>
@@ -141,168 +122,115 @@ const QuestionResultItem: React.FC<QuestionResultProps> = ({
   );
 };
 
-// --- ОСНОВНОЙ ВИДЖЕТ ---
+/* ===================== MAIN COMPONENT ===================== */
 
 export const SolutionResultWidget = () => {
-  const navigate = useNavigate(); // ⭐️ Хук для навигации
-  const { solutionId: solutionIdParam } = useParams<{ solutionId: string }>();
-  const solutionId = solutionIdParam ? parseInt(solutionIdParam, 10) : NaN;
+  const navigate = useNavigate();
+  const { solutionId } = useParams<{ solutionId: string }>();
 
-  if (isNaN(solutionId) || solutionId <= 0) {
-    return <Navigate to={APP_PATHS.HOME} replace />;
-  }
+  const id = Number(solutionId);
+  if (!id) return <Navigate to={APP_PATHS.HOME} replace />;
 
   const {
     data: solution,
     isLoading,
     isError,
-  } = useGetSolutionById(solutionId) as {
+  } = useGetSolutionById(id) as {
     data: FullSolutionResult;
     isLoading: boolean;
     isError: boolean;
-    error: any;
   };
 
   const groupedAnswers = useMemo(() => {
-    if (!solution || !solution.answers) return new Map<string, AnswerItem[]>();
+    if (!solution) return new Map<string, AnswerItem[]>();
 
-    return solution.answers.reduce((map, answer) => {
-      const groupName = answer.question.group?.name || "Без группы";
-      if (!map.has(groupName)) {
-        map.set(groupName, []);
-      }
-      map.get(groupName)!.push(answer);
+    return solution.answers.reduce((map, a) => {
+      const group = a.question.group?.name || "Без группы";
+      if (!map.has(group)) map.set(group, []);
+      map.get(group)!.push(a);
       return map;
     }, new Map<string, AnswerItem[]>());
   }, [solution]);
 
-  // --- ОБРАБОТЧИКИ ДЕЙСТВИЙ ---
-
-  const handleBack = () => {
-    // Возвращаемся на предыдущую страницу или в список "Мои тесты"
-    navigate(-1);
-    // Если хотите жестко в список: navigate(APP_PATHS.MY_TESTS);
-  };
-
-  const handleExport = () => {
-    // Вызов системного окна печати (позволяет сохранить как PDF)
-    window.print();
-  };
-
-  // ----------------------------
-
   if (isLoading) {
     return (
-      <Center style={{ height: "80vh" }}>
-        <Loader size="lg" />
-        <Text ml="md">Загрузка результатов...</Text>
-      </Center>
-    );
-  }
-  if (isError || !solution || !solution.test || !solution.user) {
-    return (
-      <Center style={{ height: "80vh" }}>
-        <Text color="red">Ошибка: Результат не найден или нет доступа.</Text>
+      <Center h="80vh">
+        <Loader />
+        <Text ml="md">Загрузка...</Text>
       </Center>
     );
   }
 
-  const totalPossible = solution.totalPointsPossible;
-  const score = solution.score;
+  if (isError || !solution) {
+    return (
+      <Center h="80vh">
+        <Text c="red">Ошибка загрузки результата</Text>
+      </Center>
+    );
+  }
+
+  /* ===================== CALCULATIONS ===================== */
+
+  const { score, totalPointsPossible } = solution;
+
+  const averageScore5 =
+    totalPointsPossible > 0
+      ? Number(((score / totalPointsPossible) * 5).toFixed(1))
+      : 0;
+
   const correctCount = solution.answers.filter((a) => a.isCorrect).length;
-  const totalQuestions = solution.answers.length;
-  const scorePercent =
-    totalPossible > 0 ? Math.round((score / totalPossible) * 100) : 0;
+
+  /* ===================== RENDER ===================== */
 
   return (
     <Box p="xl" style={{ maxWidth: 900, margin: "0 auto" }}>
-      {/* ⭐️ Стили для скрытия элементов при печати */}
-      <style>{`
-                @media print {
-                    .no-print { display: none !important; }
-                    body { -webkit-print-color-adjust: exact; }
-                }
-            `}</style>
-
-      <Title order={1} fw={700} mb="xs">
+      <Title order={1}>
         Результаты: {solution.user.firstName || solution.user.login}
       </Title>
-      <Text c="dimmed" size="lg" mb="xl">
+
+      <Text c="dimmed" mb="lg">
         Тест: {solution.test.title}
       </Text>
 
       <Group grow mb="xl">
-        <Paper shadow="xs" p="md" withBorder>
-          <Text fw={700} c="dimmed">
-            Результат
-          </Text>
-          <Text
-            size="xl"
-            fw={900}
-            mt="xs"
-            c={scorePercent >= 70 ? "green" : "orange"}
-          >
-            {scorePercent}
+        <Paper p="md" withBorder>
+          <Text c="dimmed">Средний балл</Text>
+          <Text size="xl" fw={900}>
+            {averageScore5} / 5
           </Text>
         </Paper>
-        <Paper shadow="xs" p="md" withBorder>
-          <Text fw={700} c="dimmed">
-            Правильных Ответов
-          </Text>
-          <Text size="xl" fw={900} mt="xs">
-            {correctCount} / {totalQuestions}
+
+        <Paper p="md" withBorder>
+          <Text c="dimmed">Правильных ответов</Text>
+          <Text size="xl" fw={900}>
+            {correctCount} / {solution.answers.length}
           </Text>
         </Paper>
-        <Paper shadow="xs" p="md" withBorder>
-          <Text fw={700} c="dimmed">
-            Дата Прохождения
-          </Text>
-          <Text size="xl" fw={900} mt="xs">
-            {solution.completedAt
-              ? new Date(solution.completedAt).toLocaleDateString("ru-RU")
-              : "—"}
+
+        <Paper p="md" withBorder>
+          <Text c="dimmed">Дата</Text>
+          <Text size="xl" fw={900}>
+            {new Date(solution.completedAt).toLocaleDateString("ru-RU")}
+            {" "}
+            {new Date(solution.completedAt).toLocaleTimeString("ru-RU")}
           </Text>
         </Paper>
       </Group>
 
-      {[...groupedAnswers.entries()].map(
-        ([groupName, answers], groupIndex: number) => (
-          <Box key={groupIndex} mt="xl" style={{ pageBreakInside: "avoid" }}>
-            <Title order={3} fw={700} mb="md">
-              Группа: {groupName}
-            </Title>
-            {answers.map((answer, index: number) => (
-              <QuestionResultItem
-                key={answer.question.text + index}
-                answer={answer}
-                questionNumber={index + 1}
-              />
-            ))}
-          </Box>
-        )
-      )}
+      {[...groupedAnswers.entries()].map(([group, answers]) => (
+        <Box key={group} mt="xl">
+          <Title order={3}>Группа: {group}</Title>
+          {answers.map((a, i) => (
+            <QuestionResultItem key={i} answer={a} questionNumber={i + 1} />
+          ))}
+        </Box>
+      ))}
 
-      {/* --- КНОПКИ (Скрыты при печати классом "no-print") --- */}
-      <Flex
-        justify="flex-start"
-        gap="md"
-        mt="xl"
-        pt="md"
-        className="no-print"
-        style={{ borderTop: "1px solid var(--mantine-color-gray-3)" }}
-      >
-        <Button
-          variant="outline"
-          onClick={handleBack} // ⭐️ Навигация назад
-        >
-          Вернуться к списку
+      <Flex gap="md" mt="xl">
+        <Button variant="outline" onClick={() => navigate(-1)}>
+          Назад
         </Button>
-        <Button
-          variant="filled"
-          onClick={handleExport} // ⭐️ Печать/PDF
-        >
-          Экспорт результатов
-        </Button>
+        <Button onClick={() => window.print()}>Экспорт PDF</Button>
       </Flex>
     </Box>
   );
