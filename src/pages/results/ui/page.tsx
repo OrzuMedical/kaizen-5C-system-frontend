@@ -14,6 +14,7 @@ import { IconFilter } from "@tabler/icons-react";
 import type { ReportQueryFilters } from "@/entities/analytics/model/types";
 import { BranchReportWidget } from "@/widgets/analytics/branch-report/branch-report";
 import { DepartmentReportWidget } from "@/widgets/analytics/department-report/department-report";
+import { BranchRadarWidget } from "@/widgets/analytics/branch-radar/branchr-radar";
 
 export const ResultsPage = () => {
   const [filters, setFilters] = useState<ReportQueryFilters>({
@@ -64,6 +65,7 @@ export const ResultsPage = () => {
         <Grid gutter="lg">
           <Grid.Col span={{ base: 12, md: 6 }}>
             <BranchReportWidget filters={filters} />
+            <BranchRadarWidget />
           </Grid.Col>
 
           <Grid.Col span={{ base: 12, md: 6 }}>
