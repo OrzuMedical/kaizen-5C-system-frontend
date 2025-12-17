@@ -3,10 +3,15 @@ export interface FrequentError {
   incorrectCount: number;
 }
 
+export interface GroupAverages {
+  [key: string]: string;
+}
+
 export interface BranchStat {
   branchName: string;
   testsCompletedCount: number;
-  averageScore: string;
+  averageScore: number;
+  groupAverages: GroupAverages;
 }
 
 export interface BranchReport {

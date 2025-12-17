@@ -1,4 +1,14 @@
-import { Card, Title, Text, Table, Loader, Center, Stack } from "@mantine/core";
+import { 
+  Card, 
+  Title, 
+  Text, 
+  Table, 
+  Loader, 
+  Center, 
+  Stack, 
+  Tooltip, 
+  Group 
+} from "@mantine/core";
 import type { ReportQueryFilters } from "@/entities/analytics/model/types";
 import { useBranchReport } from "@/features/analystics/lib/hooks";
 
@@ -37,7 +47,33 @@ export const BranchReportWidget = ({
               <Table.Tr key={b.branchName}>
                 <Table.Td>{b.branchName}</Table.Td>
                 <Table.Td>{b.testsCompletedCount}</Table.Td>
-                <Table.Td>{b.averageScore}</Table.Td>
+                <Table.Td>
+                  {/* Добавляем Tooltip здесь */}
+                  <Tooltip
+                    multiline
+                    withArrow
+                    transitionProps={{ duration: 200 }}
+                    label={
+                      <Stack gap={4}>
+                        <Text size="xs" fw={700} style={{ borderBottom: '1px solid rgba(255,255,255,0.3)', marginBottom: 4 }}>
+                          Детализация:
+                        </Text>
+                        {/* Проходимся по объекту groupAverages и выводим строки */}
+                        {b.groupAverages && Object.entries(b.groupAverages).map(([name, score]) => (
+                          <Group key={name} justify="space-between" gap="lg" style={{ minWidth: 200 }}>
+                            <Text size="xs">{name}</Text>
+                            <Text size="xs" fw={700}>{score}</Text>
+                          </Group>
+                        ))}
+                      </Stack>
+                    }
+                  >
+                    {/* Добавляем стиль курсора, чтобы пользователь понял, что можно навести */}
+                    <span style={{ cursor: 'help', textDecoration: 'underline dotted' }}>
+                      {b.averageScore}
+                    </span>
+                  </Tooltip>
+                </Table.Td>
               </Table.Tr>
             ))}
           </Table.Tbody>
