@@ -9,7 +9,6 @@ export const DEPARTMENTS_OPTIONS = [
   "OSHXONA GOTOVKA",
   "OSHXONA ZAL",
   "OSHXONA RAZDACHA",
-  "PARAFIN",
   "BOCHKA",
   "OMBOR (СКЛАД)",
   "OMBOR ХОЗ ТОВАР СКЛАД",
