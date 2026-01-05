@@ -8,6 +8,7 @@ export interface GroupAverages {
 }
 
 export interface BranchStat {
+  branchId: number;
   branchName: string;
   testsCompletedCount: number;
   averageScore: number;
@@ -49,6 +50,7 @@ export interface UserSolutionItem {
 export interface ReportQueryFilters {
   startDate?: string;
   endDate?: string;
+  branchId?: number;
 }
 
 export interface UserTestDetails {
