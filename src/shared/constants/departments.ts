@@ -22,4 +22,18 @@ export const DEPARTMENTS_OPTIONS = [
   "FITOBOCHKA",
   "KLIZMA",
   "ZARARSIZLANTIRISH XONADI (STERELIZATSIYA)",
+  "Муолажа 2",
+  "Муолажа 4",
+  "Физиотерапия 2",
+  "Физиотерапия 4",
+  "Массаж 2",
+  "Массаж еркаклар",
+  "Парафин 2хонаси",
+  "Коридор 4этаж",
+  "Шкаф хона 1этаж",
+  "Охрана хонаси",
+  "Psixotrening",
+  "Ginekalogiya",
+  "Moyshi xona",
+  "Terapevt kabinet"
 ];
