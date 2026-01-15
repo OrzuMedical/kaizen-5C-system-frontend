@@ -229,66 +229,67 @@ export const TestRunnerWidget = () => {
   }
 
   return (
-    <Flex direction="column" style={{ height: "100vh" }}>
+    <Flex direction="column" h="100vh" bg="gray.0">
+      {/* Header */}
       <Box
-        p="md"
-        style={{ borderBottom: "1px solid var(--mantine-color-gray-2)" }}
+        px="xl"
+        py="md"
+        bg="white"
+        style={{ borderBottom: "1px solid var(--mantine-color-gray-3)" }}
       >
         <Group justify="space-between">
-          <Title order={3}>Тест: {testTitle}</Title>
-          <Text c="orange" fw={700}>
-            🕒 15:42
-          </Text>
+          <Box>
+            <Title order={3}>{testTitle}</Title>
+            <Text size="sm" c="dimmed">
+              Вопрос {currentQuestionIndex + 1} из {totalQuestions}
+            </Text>
+          </Box>
         </Group>
-        <Text c="dimmed" size="sm" mt="xs">
-          Вопрос {currentQuestionIndex + 1} из {totalQuestions}
-        </Text>
-        <Progress value={progressPercent} mt="sm" size="lg" color="green" />
+
+        <Progress
+          value={progressPercent}
+          mt="md"
+          size="md"
+          radius="xl"
+          color="green"
+        />
       </Box>
 
-      <Box style={{ flexGrow: 1, overflowY: "auto" }}>
+      {/* Content */}
+      <Box style={{ flex: 1, overflowY: "auto" }} px="md" py="xl">
         <QuestionRenderer
           question={currentQuestion!}
           questionNumber={currentQuestionIndex + 1}
           onAnswerChange={handleAnswerChange}
           currentSubmission={currentSubmissionState}
         />
-        <Text c="blue" size="sm" ta="center" mt="xl" mb="lg">
-          Вы можете вернуться к пропущенным вопросам в конце теста.
-        </Text>
       </Box>
 
-      <Group
-        justify="center"
-        p="md"
+      {/* Footer */}
+      <Box
+        bg="white"
+        px="md"
+        py="md"
         style={{
-          borderTop: "1px solid var(--mantine-color-gray-2)",
-          backgroundColor: "white",
+          borderTop: "1px solid var(--mantine-color-gray-3)",
         }}
       >
-        {/* <Button
-          variant="outline"
-          color="red"
-          size="lg"
-          leftSection={<IconPlayerSkipForward size={24} />}
-          onClick={handleSkip}
-          disabled={submitMutation.isPending}
-        >
-          Пропустить
-        </Button> */}
+        <Group justify="space-between">
+          <Text size="sm" c="dimmed">
+            Ответ обязателен для перехода дальше
+          </Text>
 
-        <Button
-          variant="filled"
-          color="green"
-          size="lg"
-          rightSection={<IconArrowRight size={24} />}
-          onClick={handleNext}
-          loading={submitMutation.isPending}
-          disabled={submitMutation.isPending}
-        >
-          {isLastQuestion ? "Отправить и Завершить" : "Следующий Вопрос"}
-        </Button>
-      </Group>
+          <Button
+            size="lg"
+            color="green"
+            rightSection={<IconArrowRight size={20} />}
+            onClick={handleNext}
+            loading={submitMutation.isPending}
+          >
+            {isLastQuestion ? "Завершить тест" : "Следующий вопрос"}
+          </Button>
+        </Group>
+      </Box>
     </Flex>
   );
 };

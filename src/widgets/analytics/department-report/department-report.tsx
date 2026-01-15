@@ -3,14 +3,17 @@ import {
   Title,
   Text,
   Table,
-  Loader,
-  Center,
   Stack,
   ScrollArea,
   Tooltip,
   Group,
   Box,
+  LoadingOverlay,
+  Badge,
+  ThemeIcon
 } from "@mantine/core";
+// Если иконки не установлены, можно убрать импорт и заменить на эмодзи или текст
+import { IconX } from "@tabler/icons-react"; 
 import { useDepartmentReport } from "@/features/analystics/lib/hooks";
 import type { ReportQueryFilters } from "@/entities/analytics/model/types";
 import { useState } from "react";
@@ -20,42 +23,26 @@ export const DepartmentReportWidget = ({
 }: {
   filters?: ReportQueryFilters;
 }) => {
-  const { data, isLoading, isError } = useDepartmentReport(filters);
+  const { data, isLoading, isFetching, isError } = useDepartmentReport(filters);
   const [openedTooltipIdx, setOpenedTooltipIdx] = useState<null | number>(null);
 
-  if (isLoading)
-    return (
-      <Center style={{ height: 160 }}>
-        <Loader />
-      </Center>
-    );
+  if (isError && !data) return <Text c="red">Ошибка загрузки отчета</Text>;
 
-  if (isError || !data) return <Text c="red">Ошибка загрузки отчета</Text>;
-
-  // Функция для рендера содержимого тултипа (группы вопросов)
   const renderGroupTooltip = (groups: Record<string, number>) => {
-    if (!groups || Object.keys(groups).length === 0)
-      return "Нет данных по группам";
-
+    if (!groups || Object.keys(groups).length === 0) return "Нет данных";
     return (
       <Stack gap={4} p={4}>
-        <Text
-          size="xs"
-          fw={700}
-          style={{ borderBottom: "1px solid #ffffff50", marginBottom: 4 }}
-        >
-          По группам вопросов:
-        </Text>
+        <Text size="xs" fw={700} td="underline" mb={4}>По группам вопросов:</Text>
         {Object.entries(groups).map(([groupName, score]) => (
           <Group key={groupName} justify="space-between" gap="xl" wrap="nowrap">
             <Text size="xs">{groupName}</Text>
-            <Text
-              size="xs"
-              fw={700}
-              c={score >= 4 ? "teal.2" : score < 3 ? "red.2" : "white"}
+            <Badge 
+              size="xs" 
+              variant="light" 
+              color={score >= 4 ? "teal" : score < 3 ? "red" : "gray"}
             >
               {score}
-            </Text>
+            </Badge>
           </Group>
         ))}
       </Stack>
@@ -63,133 +50,118 @@ export const DepartmentReportWidget = ({
   };
 
   return (
-    <Card shadow="sm">
-      <Stack>
-        <Title order={4}>Отчет по отделениям</Title>
-        <Group justify="space-between">
-          <Text size="sm">Scope: {data.scope}</Text>
-          <Text size="sm" fw={700}>
-            Общий ср. балл: {data.overallAverageScore}
-          </Text>
-        </Group>
+    <Card shadow="sm" radius="md" withBorder style={{ height: '100%', minHeight: 500, display: 'flex', flexDirection: 'column' }}>
+       {/* Лоадер работает при смене фильтров (isFetching) */}
+       <LoadingOverlay 
+         visible={isLoading || isFetching} 
+         zIndex={1000} 
+         overlayProps={{ blur: 2 }} 
+       />
 
-        <ScrollArea>
-          {" "}
-          {/* Чуть увеличил высоту, т.к. ячейки стали выше */}
-          <Table
-            striped
-            highlightOnHover
-            withTableBorder
-            withColumnBorders
-            verticalSpacing="sm"
-          >
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Отделение / Последний тест</Table.Th>
-                <Table.Th>Средний</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {data.departmentStats.map((d, idx) => (
-                <Table.Tr key={d.departmentName}>
-                  <Table.Td>
-                    <Tooltip
-                      opened={openedTooltipIdx === idx}
-                      onClick={() =>
-                        openedTooltipIdx === idx
-                          ? setOpenedTooltipIdx(null)
-                          : setOpenedTooltipIdx(idx)
-                      }
-                      label={renderGroupTooltip(d.groupAverages)}
-                      multiline
-                      withArrow
-                      transitionProps={{ transition: "pop-bottom-left" }}
-                    >
-                      <Box
-                        component="span"
-                        fw={600}
-                        style={{
-                          cursor: "pointer",
-                          textDecoration: "underline dotted",
-                        }}
-                      >
-                        {d.departmentName}
-                      </Box>
-                    </Tooltip>
-                    {/* Добавленные данные: Кто и когда */}
-                    <Box mt={4}>
-                      <Text size="xs" c="dimmed" lh={1.3}>
-                        👤 {d.lastUserName}
-                      </Text>
-                      <Text size="xs" c="dimmed" lh={1.3}>
-                        📅{" "}
-                        {d.lastTestDate
-                          ? new Date(d.lastTestDate).toLocaleDateString("ru-RU")
-                          : "-"}
-                      </Text>
-                    </Box>
-                  </Table.Td>
+      <Stack gap="lg" style={{ flex: 1 }}>
+        {/* Заголовок */}
+        <div>
+          <Group justify="space-between" align="center" mb="xs">
+            <Title order={4}>Отчет по отделениям</Title>
+            {data && (
+                <Badge size="lg" variant="dot" color={+data.overallAverageScore >= 4 ? 'teal' : 'yellow'}>
+                    Общий ср. балл: {data.overallAverageScore}
+                </Badge>
+            )}
+          </Group>
+          {data && <Text size="xs" c="dimmed">Scope: {data.scope}</Text>}
+        </div>
 
-                  <Table.Td>
-                    <Text
-                      fw={700}
-                      size="sm"
-                      c={
-                        d.averageScore < 3
-                          ? "red"
-                          : d.averageScore >= 4.5
-                          ? "teal"
-                          : undefined
-                      }
-                    >
-                      {d.averageScore}
-                    </Text>
-                  </Table.Td>
+        {/* Таблица со скроллом */}
+        <ScrollArea h={350} type="auto" offsetScrollbars>
+          {data ? (
+            <Table stickyHeader striped highlightOnHover verticalSpacing="sm">
+                <Table.Thead>
+                <Table.Tr>
+                    <Table.Th>Отделение / Инфо</Table.Th>
+                    <Table.Th style={{ textAlign: 'right' }}>Балл</Table.Th>
                 </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
+                </Table.Thead>
+                <Table.Tbody>
+                {data.departmentStats.map((d, idx) => (
+                    <Table.Tr key={d.departmentName}>
+                    <Table.Td>
+                        <Group gap="xs" align="center" mb={4}>
+                            <Tooltip
+                                opened={openedTooltipIdx === idx}
+                                onClick={() => setOpenedTooltipIdx(openedTooltipIdx === idx ? null : idx)}
+                                label={renderGroupTooltip(d.groupAverages)}
+                                multiline
+                                withArrow
+                                position="right"
+                            >
+                            <Text fw={600} style={{ cursor: "pointer", borderBottom: '1px dashed gray' }}>
+                                {d.departmentName}
+                            </Text>
+                            </Tooltip>
+                        </Group>
+                        
+                        <Group gap="xs">
+                             <Text size="xs" c="dimmed">👤 {d.lastUserName}</Text>
+                             <Text size="xs" c="dimmed">•</Text>
+                             <Text size="xs" c="dimmed">
+                                📅 {d.lastTestDate ? new Date(d.lastTestDate).toLocaleDateString("ru-RU") : "-"}
+                             </Text>
+                        </Group>
+                    </Table.Td>
+
+                    <Table.Td style={{ textAlign: 'right', verticalAlign: 'top' }}>
+                        <Text
+                        fw={800}
+                        size="md"
+                        c={d.averageScore < 3 ? "red.7" : d.averageScore >= 4.5 ? "teal.7" : "dark"}
+                        >
+                        {d.averageScore}
+                        </Text>
+                    </Table.Td>
+                    </Table.Tr>
+                ))}
+                </Table.Tbody>
+            </Table>
+          ) : (
+            <Box h={200} />
+          )}
         </ScrollArea>
 
-        {/* Секция ошибок */}
-        <div>
-          <Title order={5} mt="md">
-            Топ частых ошибок
-          </Title>
-          {data.frequentErrors.length === 0 ? (
-            <Text size="sm" c="dimmed">
-              Нет данных
-            </Text>
-          ) : (
-            <Stack gap="xs" mt="xs">
-              {data.frequentErrors.map((e) => (
-                <Group key={e.questionText} align="flex-start" wrap="nowrap">
-                  <Text size="sm" c="red" style={{ minWidth: 20 }}>
-                    •
-                  </Text>
-                  <Text size="sm">
-                    {e.questionText}{" "}
-                    <Text span c="dimmed" size="xs">
-                      ({e.incorrectCount} ошибок)
-                    </Text>
-                  </Text>
-                </Group>
-              ))}
-            </Stack>
-          )}
-        </div>
+        {/* Секция с подсказками внизу (flex-grow чтобы прижать, если надо, но тут просто Stack) */}
+        {data && (
+            <Box mt="auto">
+                {/* Ошибки */}
+                <Card withBorder radius="md" p="sm" bg="red.0" mb="sm">
+                    <Title order={5} mb="xs" c="red.9">⚠️ Топ частых ошибок</Title>
+                    {data.frequentErrors.length === 0 ? (
+                        <Text size="sm" c="dimmed">Ошибок не обнаружено</Text>
+                    ) : (
+                        <Stack gap="xs">
+                        {data.frequentErrors.slice(0, 3).map((e) => (
+                            <Group key={e.questionText} align="flex-start" wrap="nowrap">
+                            <ThemeIcon color="red" variant="light" size="xs" radius="xl" mt={4}>
+                                <IconX size={10} />
+                            </ThemeIcon>
+                            <Box>
+                                <Text size="sm" lh={1.2}>{e.questionText}</Text>
+                                <Text size="xs" c="dimmed">{e.incorrectCount} раз(а)</Text>
+                            </Box>
+                            </Group>
+                        ))}
+                        </Stack>
+                    )}
+                </Card>
 
-        {/* Секция AI */}
-        <div>
-          <Title order={5} mt="md">
-            Рекомендации (AI)
-          </Title>
-          <Card withBorder radius="md" p="xs" bg="gray.0">
-            <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>
-              {data.adminRecommendations}
-            </Text>
-          </Card>
-        </div>
+                {/* AI Рекомендации */}
+                <Card withBorder radius="md" p="sm" bg="blue.0">
+                    <Title order={5} mb="xs" c="blue.9">🤖 Рекомендации AI</Title>
+                    <Text size="sm" style={{ whiteSpace: "pre-wrap" }} lh={1.4}>
+                        {data.adminRecommendations || "Нет достаточных данных для анализа."}
+                    </Text>
+                </Card>
+            </Box>
+        )}
       </Stack>
     </Card>
   );

@@ -10,14 +10,13 @@ import {
   Group,
   Button,
   Flex,
-  rem,
+  Stack,
 } from "@mantine/core";
 import { IconCheck, IconX } from "@tabler/icons-react";
 
 import { useGetSolutionById } from "@/features/solution/hooks/use-testing";
 import { APP_PATHS } from "@/shared/constants/app-paths";
-
-/* ===================== TYPES ===================== */
+import { useMediaQuery } from "@mantine/hooks";
 
 interface FullSolutionResult {
   id: number;
@@ -42,8 +41,6 @@ interface FullSolutionResult {
 
 type AnswerItem = FullSolutionResult["answers"][0];
 
-/* ===================== HELPERS ===================== */
-
 const getCorrectAnswerDisplay = (answerItem: AnswerItem): string => {
   const answers = answerItem.question.answers || [];
   const correct = answers.filter((a) => a.isCorrect).map((a) => a.text);
@@ -66,8 +63,6 @@ const getUserAnswerDisplay = (answerItem: AnswerItem): string => {
   return "Нет ответа";
 };
 
-/* ===================== QUESTION ITEM ===================== */
-
 interface QuestionResultProps {
   answer: AnswerItem;
   questionNumber: number;
@@ -81,40 +76,44 @@ const QuestionResultItem: React.FC<QuestionResultProps> = ({
   const StatusIcon = isCorrect ? IconCheck : IconX;
 
   return (
-    <Paper p="md" mt="md" withBorder style={{ breakInside: "avoid" }}>
+    <Paper
+      p="md"
+      mt="md"
+      withBorder
+      style={{ breakInside: "avoid", width: "100%" }}
+    >
       <Group justify="space-between" align="flex-start">
-        <Box style={{ flex: 1 }}>
-          <Text fw={700}>
+        <Box style={{ flex: 1, minWidth: 0 }}>
+          <Text fw={700} size="sm">
             Вопрос {questionNumber}: {answer.question.text}
           </Text>
 
-          <Text size="sm" mt="xs">
-            Ответ пользователя:
+          <Text size="xs" mt="xs">
+            Ответ пользователя:{" "}
             <b
               style={{
-                marginLeft: 4,
-                color: `var(--mantine-color-${isCorrect ? "green" : "red"}-6)`,
+                color: isCorrect ? "green" : "red",
               }}
             >
               {getUserAnswerDisplay(answer)}
             </b>
           </Text>
 
-          <Text size="sm">
-            Правильный ответ:
-            <b style={{ marginLeft: 4 }}>{getCorrectAnswerDisplay(answer)}</b>
+          <Text size="xs">
+            Правильный ответ: <b>{getCorrectAnswerDisplay(answer)}</b>
           </Text>
 
-          <Text size="sm" c="dimmed">
+          <Text size="xs" c="dimmed">
             Баллы: {answer.pointsEarned} / {answer.question.points}
           </Text>
         </Box>
 
         <StatusIcon
           style={{
-            width: rem(24),
-            height: rem(24),
-            color: `var(--mantine-color-${isCorrect ? "green" : "red"}-6)`,
+            width: 24,
+            height: 24,
+            color: isCorrect ? "green" : "red",
+            flexShrink: 0,
           }}
         />
       </Group>
@@ -122,13 +121,13 @@ const QuestionResultItem: React.FC<QuestionResultProps> = ({
   );
 };
 
-/* ===================== MAIN COMPONENT ===================== */
-
 export const SolutionResultWidget = () => {
   const navigate = useNavigate();
   const { solutionId } = useParams<{ solutionId: string }>();
+  const isMobile = useMediaQuery("(max-width: 768px)");
 
   const id = Number(solutionId);
+
   if (!id) return <Navigate to={APP_PATHS.HOME} replace />;
 
   const {
@@ -169,10 +168,7 @@ export const SolutionResultWidget = () => {
     );
   }
 
-  /* ===================== CALCULATIONS ===================== */
-
   const { score, totalPointsPossible } = solution;
-
   const averageScore5 =
     totalPointsPossible > 0
       ? Number(((score / totalPointsPossible) * 5).toFixed(2))
@@ -180,58 +176,69 @@ export const SolutionResultWidget = () => {
 
   const correctCount = solution.answers.filter((a) => a.isCorrect).length;
 
-  /* ===================== RENDER ===================== */
-
   return (
-    <Box p="xl" style={{ maxWidth: 900, margin: "0 auto" }}>
-      <Title order={1}>
+    <Box p="md" style={{ maxWidth: 600, margin: "0 auto" }}>
+      <Title order={1} size="h4">
         Результаты: {solution.user.firstName || solution.user.login}
       </Title>
 
-      <Text c="dimmed" mb="lg">
+      <Text c="dimmed" mb="md">
         Тест: {solution.test.title}
       </Text>
 
-      <Group grow mb="xl">
-        <Paper p="md" withBorder>
-          <Text c="dimmed">Средний балл</Text>
-          <Text size="xl" fw={900}>
+      {/* Stats */}
+      <Flex mb="md" justify="center" direction={isMobile ? "column" : "row"}>
+        <Paper miw="200px" p="sm" withBorder>
+          <Text size="xs" c="dimmed">
+            Средний балл
+          </Text>
+          <Text size="lg" fw={700}>
             {averageScore5} / 5
           </Text>
         </Paper>
 
-        <Paper p="md" withBorder>
-          <Text c="dimmed">Правильных ответов</Text>
-          <Text size="xl" fw={900}>
+        <Paper miw="170px" p="sm" withBorder>
+          <Text size="xs" c="dimmed">
+            Правильных ответов
+          </Text>
+          <Text size="lg" fw={700}>
             {correctCount} / {solution.answers.length}
           </Text>
         </Paper>
 
-        <Paper p="md" withBorder>
-          <Text c="dimmed">Дата</Text>
-          <Text size="xl" fw={900}>
-            {new Date(solution.completedAt).toLocaleDateString("ru-RU")}
-            {" "}
+        <Paper p="sm" withBorder>
+          <Text size="xs" c="dimmed">
+            Дата
+          </Text>
+          <Text size="lg" fw={700}>
+            {new Date(solution.completedAt).toLocaleDateString("ru-RU")}{" "}
             {new Date(solution.completedAt).toLocaleTimeString("ru-RU")}
           </Text>
         </Paper>
-      </Group>
+      </Flex>
 
+      {/* Questions */}
       {[...groupedAnswers.entries()].map(([group, answers]) => (
-        <Box key={group} mt="xl">
-          <Title order={3}>Группа: {group}</Title>
-          {answers.map((a, i) => (
-            <QuestionResultItem key={i} answer={a} questionNumber={i + 1} />
-          ))}
+        <Box key={group} mt="md">
+          <Title order={3} size="h5">
+            Группа: {group}
+          </Title>
+          <Stack mt="sm">
+            {answers.map((a, i) => (
+              <QuestionResultItem key={i} answer={a} questionNumber={i + 1} />
+            ))}
+          </Stack>
         </Box>
       ))}
 
-      <Flex gap="md" mt="xl">
-        <Button variant="outline" onClick={() => navigate(-1)}>
+      <Stack mt="md">
+        <Button fullWidth variant="outline" onClick={() => navigate(-1)}>
           Назад
         </Button>
-        <Button onClick={() => window.print()}>Экспорт PDF</Button>
-      </Flex>
+        <Button fullWidth onClick={() => window.print()}>
+          Экспорт PDF
+        </Button>
+      </Stack>
     </Box>
   );
 };
