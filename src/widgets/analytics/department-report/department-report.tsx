@@ -12,7 +12,6 @@ import {
   Badge,
   ThemeIcon
 } from "@mantine/core";
-// Если иконки не установлены, можно убрать импорт и заменить на эмодзи или текст
 import { IconX } from "@tabler/icons-react"; 
 import { useDepartmentReport } from "@/features/analystics/lib/hooks";
 import type { ReportQueryFilters } from "@/entities/analytics/model/types";
@@ -51,14 +50,27 @@ export const DepartmentReportWidget = ({
 
   return (
     <Card shadow="sm" radius="md" withBorder style={{ height: '100%', minHeight: 500, display: 'flex', flexDirection: 'column' }}>
-       {/* Лоадер работает при смене фильтров (isFetching) */}
+       {/* Лоадер: показываем если это первая загрузка (isLoading) 
+          или фоновое обновление (isFetching) 
+       */}
        <LoadingOverlay 
          visible={isLoading || isFetching} 
          zIndex={1000} 
          overlayProps={{ blur: 2 }} 
        />
 
-      <Stack gap="lg" style={{ flex: 1 }}>
+      {/* ДОБАВЛЕНО: opacity. 
+         Контент становится полупрозрачным при обновлении фильтров.
+         Это дает мгновенный визуальный отклик пользователю.
+      */}
+      <Stack 
+        gap="lg" 
+        style={{ 
+          flex: 1, 
+          transition: 'opacity 0.2s ease', 
+          opacity: isFetching ? 0.5 : 1 
+        }}
+      >
         {/* Заголовок */}
         <div>
           <Group justify="space-between" align="center" mb="xs">
@@ -83,44 +95,54 @@ export const DepartmentReportWidget = ({
                 </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
-                {data.departmentStats.map((d, idx) => (
-                    <Table.Tr key={d.departmentName}>
-                    <Table.Td>
-                        <Group gap="xs" align="center" mb={4}>
-                            <Tooltip
-                                opened={openedTooltipIdx === idx}
-                                onClick={() => setOpenedTooltipIdx(openedTooltipIdx === idx ? null : idx)}
-                                label={renderGroupTooltip(d.groupAverages)}
-                                multiline
-                                withArrow
-                                position="right"
-                            >
-                            <Text fw={600} style={{ cursor: "pointer", borderBottom: '1px dashed gray' }}>
-                                {d.departmentName}
-                            </Text>
-                            </Tooltip>
-                        </Group>
-                        
-                        <Group gap="xs">
-                             <Text size="xs" c="dimmed">👤 {d.lastUserName}</Text>
-                             <Text size="xs" c="dimmed">•</Text>
-                             <Text size="xs" c="dimmed">
-                                📅 {d.lastTestDate ? new Date(d.lastTestDate).toLocaleDateString("ru-RU") : "-"}
-                             </Text>
-                        </Group>
-                    </Table.Td>
+                {data.departmentStats.length > 0 ? (
+                  data.departmentStats.map((d, idx) => (
+                      // ИСПРАВЛЕНО: Добавляем индекс в ключ, чтобы React точно перерисовал список
+                      <Table.Tr key={`${d.departmentName}-${idx}`}>
+                      <Table.Td>
+                          <Group gap="xs" align="center" mb={4}>
+                              <Tooltip
+                                  opened={openedTooltipIdx === idx}
+                                  onClick={() => setOpenedTooltipIdx(openedTooltipIdx === idx ? null : idx)}
+                                  label={renderGroupTooltip(d.groupAverages)}
+                                  multiline
+                                  withArrow
+                                  position="right"
+                              >
+                              <Text fw={600} style={{ cursor: "pointer", borderBottom: '1px dashed gray' }}>
+                                  {d.departmentName}
+                              </Text>
+                              </Tooltip>
+                          </Group>
+                          
+                          <Group gap="xs">
+                              <Text size="xs" c="dimmed">👤 {d.lastUserName}</Text>
+                              <Text size="xs" c="dimmed">•</Text>
+                              <Text size="xs" c="dimmed">
+                                  📅 {d.lastTestDate ? new Date(d.lastTestDate).toLocaleDateString("ru-RU") : "-"}
+                              </Text>
+                          </Group>
+                      </Table.Td>
 
-                    <Table.Td style={{ textAlign: 'right', verticalAlign: 'top' }}>
-                        <Text
-                        fw={800}
-                        size="md"
-                        c={d.averageScore < 3 ? "red.7" : d.averageScore >= 4.5 ? "teal.7" : "dark"}
-                        >
-                        {d.averageScore}
-                        </Text>
+                      <Table.Td style={{ textAlign: 'right', verticalAlign: 'top' }}>
+                          <Text
+                          fw={800}
+                          size="md"
+                          c={d.averageScore < 3 ? "red.7" : d.averageScore >= 4.5 ? "teal.7" : "dark"}
+                          >
+                          {d.averageScore}
+                          </Text>
+                      </Table.Td>
+                      </Table.Tr>
+                  ))
+                ) : (
+                  // Если фильтр вернул пустой список
+                  <Table.Tr>
+                    <Table.Td colSpan={2}>
+                      <Text c="dimmed" ta="center" py="xl">Нет данных за выбранный период</Text>
                     </Table.Td>
-                    </Table.Tr>
-                ))}
+                  </Table.Tr>
+                )}
                 </Table.Tbody>
             </Table>
           ) : (
@@ -128,7 +150,7 @@ export const DepartmentReportWidget = ({
           )}
         </ScrollArea>
 
-        {/* Секция с подсказками внизу (flex-grow чтобы прижать, если надо, но тут просто Stack) */}
+        {/* Секция с подсказками внизу */}
         {data && (
             <Box mt="auto">
                 {/* Ошибки */}
@@ -138,8 +160,8 @@ export const DepartmentReportWidget = ({
                         <Text size="sm" c="dimmed">Ошибок не обнаружено</Text>
                     ) : (
                         <Stack gap="xs">
-                        {data.frequentErrors.slice(0, 3).map((e) => (
-                            <Group key={e.questionText} align="flex-start" wrap="nowrap">
+                        {data.frequentErrors.slice(0, 3).map((e, i) => (
+                            <Group key={`${e.questionText}-${i}`} align="flex-start" wrap="nowrap">
                             <ThemeIcon color="red" variant="light" size="xs" radius="xl" mt={4}>
                                 <IconX size={10} />
                             </ThemeIcon>
