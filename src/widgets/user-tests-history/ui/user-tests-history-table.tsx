@@ -1,5 +1,3 @@
-// widgets/user-tests-history/ui.tsx
-
 import { OTable } from "@/shared/ui/table";
 import { useMemo, useState, useCallback } from "react";
 import {
@@ -14,23 +12,30 @@ import {
   Center,
   Loader,
   Stack,
+  Modal,
+  Badge,
 } from "@mantine/core";
 import {
   IconSearch,
-  IconFilter,
   IconListDetails,
   IconCircleFilled,
+  IconTrash,
+  IconEye,
 } from "@tabler/icons-react";
+import { notifications } from "@mantine/notifications";
+import { useNavigate } from "react-router-dom";
 
 import type { ColumnDefinition, OTableAction } from "@/shared/ui/table/types";
 import type { UserSolutionItem } from "@/entities/analytics/model/types";
-// ⚠️ Замените на ваш фактический путь к хуку
-import { useUserAllSolutions } from "@/features/analystics/lib/hooks";
-import { useNavigate } from "react-router-dom";
 import { DEPARTMENTS_OPTIONS } from "@/shared/constants/departments";
 
-// 1. ВЫНЕСЕННЫЕ КОМПОНЕНТЫ И ХУКИ (для стабильного порядка вызовов)
-// --- Компонент управления фильтрами ---
+// Импортируем хуки
+import { 
+  useUserAllSolutions, 
+  useDeleteUserSolution 
+} from "@/features/analystics/lib/hooks";
+
+// --- КОМПОНЕНТЫ УПРАВЛЕНИЯ ФИЛЬТРАМИ ---
 
 interface FilterControlsProps {
   searchTerm: string;
@@ -49,13 +54,13 @@ const FilterControls = ({
   branchFilter,
   onBranchFilterChange,
 }: FilterControlsProps) => (
-  <Flex gap="md" mb="xl" align="center">
+  <Flex gap="md" mb="xl" align="center" direction={{ base: 'column', sm: 'row' }}>
     <TextInput
       placeholder="Поиск по названию теста"
       leftSection={<IconSearch size={16} />}
       value={searchTerm}
       onChange={(event) => onSearchChange(event.currentTarget.value)}
-      style={{ flexGrow: 1 }}
+      style={{ flexGrow: 1, width: '100%' }}
     />
     <Select
       placeholder="Все Отделы"
@@ -63,6 +68,7 @@ const FilterControls = ({
       value={departmentFilter}
       onChange={(value) => onDepartmentFilterChange(value || "Все Отделы")}
       leftSection={<IconListDetails size={16} />}
+      style={{ width: '100%', sm: 'auto' }}
     />
     <Select
       placeholder="Все Филиалы"
@@ -70,22 +76,16 @@ const FilterControls = ({
       value={branchFilter}
       onChange={(value) => onBranchFilterChange(value || "Все Филиалы")}
       leftSection={<IconCircleFilled size={16} />}
+      style={{ width: '100%', sm: 'auto' }}
     />
-    <Button variant="default" leftSection={<IconFilter size={16} />}>
-      Фильтр
-    </Button>
   </Flex>
 );
 
-// --- Вспомогательные функции для рендеринга ---
+// --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
 
 const getTestMeta = (title: string) => {
   if (title.includes("JavaScr"))
-    return {
-      icon: "JS",
-      color: "blue",
-      description: "Основы программирования",
-    };
+    return { icon: "JS", color: "blue", description: "Основы программирования" };
   if (title.includes("SQL"))
     return { icon: "SQL", color: "gray", description: "Управление данными" };
   if (title.includes("HR"))
@@ -100,7 +100,7 @@ const getScoreColor = (percent: number) => {
   return "red";
 };
 
-// --- Хук для определения колонок ---
+// --- ХУК КОНФИГУРАЦИИ КОЛОНОК ---
 
 interface UseSolutionColumnsResult {
   columns: ColumnDefinition<UserSolutionItem>[];
@@ -108,16 +108,31 @@ interface UseSolutionColumnsResult {
 }
 
 const useSolutionColumns = (
-  handleViewDetails: (solution: UserSolutionItem) => void
+  handleViewDetails: (solution: UserSolutionItem) => void,
+  handleDeleteRequest: (solution: UserSolutionItem) => void
 ): UseSolutionColumnsResult => {
-  const actions: OTableAction<UserSolutionItem>[] = useMemo(
-    () => [{ type: "custom", label: "Подробнее", onClick: handleViewDetails }],
-    [handleViewDetails]
-  );
-
   const navigate = useNavigate();
 
-  const columns = useMemo(
+  // ⚠️ ИСПРАВЛЕНИЕ ЗДЕСЬ: type заменен с "icon" на "custom"
+  const actions: OTableAction<UserSolutionItem>[] = useMemo(
+    () => [
+      { 
+        type: "custom", // Было "icon", стало "custom" согласно TS интерфейсу
+        label: "Подробнее",
+        icon: <IconEye size={18} />, 
+        onClick: handleViewDetails 
+      },
+      {
+        type: "custom", // Было "icon", стало "custom"
+        label: "Удалить",
+        icon: <IconTrash size={18} color="var(--mantine-color-red-6)" />, 
+        onClick: handleDeleteRequest,
+      }
+    ],
+    [handleViewDetails, handleDeleteRequest]
+  );
+
+  const columns = useMemo<ColumnDefinition<UserSolutionItem>[]>(
     () => [
       {
         key: "testTitle" as const,
@@ -129,6 +144,7 @@ const useSolutionColumns = (
             <Group
               gap="sm"
               wrap="nowrap"
+              style={{ cursor: 'pointer' }}
               onClick={() => navigate("/solutions/" + solution.id + "/result")}
             >
               <Box
@@ -140,6 +156,7 @@ const useSolutionColumns = (
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
+                  flexShrink: 0
                 }}
               >
                 <Text fw={700} c="white" size="xs">
@@ -147,7 +164,7 @@ const useSolutionColumns = (
                 </Text>
               </Box>
               <Stack gap={2}>
-                <Text fw={600}>{solution.testTitle}</Text>
+                <Text fw={600} lineClamp={1}>{solution.testTitle}</Text>
                 <Text c="dimmed" size="xs">
                   {meta.description}
                 </Text>
@@ -158,13 +175,13 @@ const useSolutionColumns = (
       },
       {
         key: "completedAt" as const,
-        label: "Дата Завершения",
+        label: "Дата",
         sortable: true,
         render: (solution: UserSolutionItem) => (
           <Stack gap={2}>
             {solution.completedAt ? (
               <>
-                <Text>
+                <Text size="sm">
                   {new Date(solution.completedAt).toLocaleDateString("ru-RU")}
                 </Text>
                 <Text c="dimmed" size="xs">
@@ -175,7 +192,7 @@ const useSolutionColumns = (
                 </Text>
               </>
             ) : (
-              <Text c="dimmed">—</Text>
+              <Badge color="yellow" size="sm">В процессе</Badge>
             )}
           </Stack>
         ),
@@ -186,20 +203,23 @@ const useSolutionColumns = (
         sortable: true,
         numeric: true,
         render: (solution: UserSolutionItem) => {
-          const percent = Math.round(
-            (solution.score / solution.totalPointsPossible) * 100
-          );
-          const color = getScoreColor(percent);
+            const total = solution.totalPointsPossible || 1; 
+            const percent = Math.round((solution.score / total) * 100);
+            const color = getScoreColor(percent);
+          
           return (
             <Group gap="xs" wrap="nowrap">
-              <Text fw={700}>
-                {solution.score} / {solution.totalPointsPossible}
-              </Text>
-              <Text fw={700} c={color}>
-                {percent}%
-              </Text>
+              <Stack gap={0} align="flex-end" w={60}>
+                 <Text fw={700} size="sm">
+                    {solution.score} / {solution.totalPointsPossible}
+                  </Text>
+                  <Text fw={700} c={color} size="xs">
+                    {percent}%
+                  </Text>
+              </Stack>
+             
               <Box
-                w={rem(60)}
+                w={rem(50)}
                 h={rem(4)}
                 style={{
                   backgroundColor: "#eee",
@@ -219,40 +239,74 @@ const useSolutionColumns = (
       },
       { key: "departmentName" as const, label: "Отдел", sortable: true },
       { key: "branchName" as const, label: "Филиал", sortable: true },
-      { key: "actions" as const, label: "Действия", actions: actions },
+      { key: "actions" as const, label: "", actions: actions },
     ],
-    [handleViewDetails]
+    [handleViewDetails, actions, navigate]
   );
 
   return { columns, actions };
 };
 
-// 2. ОСНОВНОЙ КОМПОНЕНТ (UsersTestsHistoryWidget)
+// --- ОСНОВНОЙ КОМПОНЕНТ ---
 
 export const UserTestsHistoryWidget = ({
   targetUserId,
 }: {
   targetUserId: number;
 }) => {
-  // 1. ⭐️ ХУКИ СОСТОЯНИЯ (ДОЛЖНЫ БЫТЬ ПЕРВЫМИ)
+  const navigate = useNavigate();
+
+  // 1. Состояние
   const [searchTerm, setSearchTerm] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("Все Отделы");
   const [branchFilter, setBranchFilter] = useState("Все Филиалы");
   const [sortBy, setSortBy] = useState("completedAt_desc");
+  const [solutionToDelete, setSolutionToDelete] = useState<UserSolutionItem | null>(null);
 
-  // 2. ⭐️ ХУКИ API
+  // 2. Хуки API
   const {
     data: solutionsData,
     isLoading,
     isError,
   } = useUserAllSolutions(targetUserId);
 
-  // 3. ⭐️ ХУКИ ДЛЯ ПРОПСОВ И ДАННЫХ
-  const handleViewDetails = (solution: UserSolutionItem) => {
-    console.log("Показать детали решения:", solution.id);
-  };
-  const { columns, actions } = useSolutionColumns(handleViewDetails);
+  const deleteMutation = useDeleteUserSolution();
 
+  // 3. Обработчики
+  const handleViewDetails = useCallback((solution: UserSolutionItem) => {
+    navigate(`/solutions/${solution.id}/result`);
+  }, [navigate]);
+
+  const handleDeleteRequest = useCallback((solution: UserSolutionItem) => {
+    setSolutionToDelete(solution);
+  }, []);
+
+  const handleConfirmDelete = () => {
+    if (!solutionToDelete) return;
+
+    deleteMutation.mutate(solutionToDelete.id, {
+      onSuccess: () => {
+        notifications.show({
+          title: "Успешно",
+          message: "Результат теста удален из истории",
+          color: "green",
+          icon: <IconTrash size={16} />,
+        });
+        setSolutionToDelete(null);
+      },
+      onError: () => {
+        notifications.show({
+          title: "Ошибка",
+          message: "Не удалось удалить запись. Попробуйте позже.",
+          color: "red",
+        });
+      },
+    });
+  };
+
+  const { columns, actions } = useSolutionColumns(handleViewDetails, handleDeleteRequest);
+
+  // 4. Фильтрация
   const filteredSolutions = useMemo(() => {
     let solutions = solutionsData || [];
 
@@ -276,13 +330,12 @@ export const UserTestsHistoryWidget = ({
     return solutions;
   }, [searchTerm, departmentFilter, branchFilter, solutionsData]);
 
-  // ⭐️ Хендлер для сортировки (useCallback)
   const handleSortChange = useCallback(
     (newSortBy: string) => setSortBy(newSortBy),
     []
   );
 
-  // 4. УСЛОВНЫЕ RETURN'ы
+  // 5. Рендер
   if (isLoading) {
     return (
       <Center style={{ height: 400 }}>
@@ -294,13 +347,12 @@ export const UserTestsHistoryWidget = ({
 
   if (isError) {
     return (
-      <Text color="red" ta="center">
-        Ошибка загрузки данных.
-      </Text>
+      <Center style={{ height: 200 }}>
+        <Text c="red" ta="center">Ошибка загрузки данных.</Text>
+      </Center>
     );
   }
 
-  // 5. РЕНДЕРИНГ
   return (
     <Box>
       <FilterControls
@@ -318,14 +370,76 @@ export const UserTestsHistoryWidget = ({
         sortBy={sortBy}
         searchTerms={searchTerm}
         searchKey={["testTitle", "departmentName", "branchName"]}
-        noDataMessage="Нет завершенных тестов в выбранном периоде."
+        noDataMessage="Нет завершенных тестов, соответствующих фильтрам."
         actions={actions}
         onSortChange={handleSortChange}
       />
-      <Text size="sm" c="dimmed" mt="md">
-        Показано {filteredSolutions.length} из {solutionsData?.length || 0}{" "}
-        результатов
+      
+      <Text size="sm" c="dimmed" mt="md" ta="right">
+        Всего записей: {filteredSolutions.length}
       </Text>
+
+      {/* --- МОДАЛЬНОЕ ОКНО --- */}
+      <Modal 
+        opened={!!solutionToDelete} 
+        onClose={() => setSolutionToDelete(null)}
+        title={
+          <Group>
+            <IconTrash color="red" size={20} />
+            <Text fw={700}>Удаление результата</Text>
+          </Group>
+        }
+        centered
+        overlayProps={{
+          backgroundOpacity: 0.55,
+          blur: 3,
+        }}
+      >
+        <Stack gap="md">
+          <Text size="sm">
+            Вы собираетесь безвозвратно удалить результат прохождения теста.
+            Это действие нельзя будет отменить.
+          </Text>
+          
+          {solutionToDelete && (
+            <Box 
+              p="sm" 
+              style={{ 
+                backgroundColor: 'var(--mantine-color-red-0)', 
+                border: '1px solid var(--mantine-color-red-2)',
+                borderRadius: '8px'
+              }}
+            >
+              <Text fw={700} size="sm">{solutionToDelete.testTitle}</Text>
+              <Group justify="space-between" mt={4}>
+                <Text size="xs" c="dimmed">
+                  Дата: {new Date(solutionToDelete.completedAt || Date.now()).toLocaleDateString()}
+                </Text>
+                <Badge color="red" variant="light">
+                    Счет: {solutionToDelete.score}
+                </Badge>
+              </Group>
+            </Box>
+          )}
+
+          <Group justify="flex-end" mt="md">
+            <Button 
+                variant="default" 
+                onClick={() => setSolutionToDelete(null)}
+                disabled={deleteMutation.isPending}
+            >
+              Отмена
+            </Button>
+            <Button 
+              color="red" 
+              onClick={handleConfirmDelete}
+              loading={deleteMutation.isPending}
+            >
+              Удалить навсегда
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Box>
   );
 };

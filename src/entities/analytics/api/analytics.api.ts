@@ -39,3 +39,10 @@ export const fetchUserAllSolutions = async (userId: number) => {
   );
   return res.data;
 };
+
+export const deleteUserSolution = async (solutionId: number) => {
+  const res = await $api.delete<{ message: string }>(
+    `/solutions/${solutionId}`
+  );
+  return res.data;
+};

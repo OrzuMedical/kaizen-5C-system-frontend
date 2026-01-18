@@ -16,7 +16,7 @@ import {
   IconCheck,
   IconAlertCircle,
 } from "@tabler/icons-react";
-import { useMemo } from "react";
+import { useMemo, useEffect } from "react"; // Добавили useEffect
 import { AxiosError } from "axios";
 import { useLoginByPassword } from "../../lib/hooks";
 import { useUserStore } from "@/entities/user";
@@ -27,6 +27,12 @@ interface AuthFormValues {
   password: string;
   departmentName: string;
 }
+
+// Ключи для localStorage
+const STORAGE_KEYS = {
+  PASSWORD: "test-runner-last-password",
+  DEPARTMENT: "test-runner-last-department",
+};
 
 export const TestRunnerAuthForm = () => {
   const loginMutation = useLoginByPassword();
@@ -43,6 +49,21 @@ export const TestRunnerAuthForm = () => {
       departmentName: (value) => (value ? null : "Выберите отделение"),
     },
   });
+
+  // 1. Загружаем данные при монтировании компонента
+  useEffect(() => {
+    const savedPassword = localStorage.getItem(STORAGE_KEYS.PASSWORD);
+    const savedDepartment = localStorage.getItem(STORAGE_KEYS.DEPARTMENT);
+
+    if (savedPassword) {
+      form.setFieldValue("password", savedPassword);
+    }
+    // Я также добавил сохранение департамента, так как это логично для UX
+    if (savedDepartment) {
+      form.setFieldValue("departmentName", savedDepartment);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const departmentData = useMemo(() => {
     const departmentNames = Object.values(DEPARTMENTS_OPTIONS);
@@ -62,6 +83,11 @@ export const TestRunnerAuthForm = () => {
           color: "green",
           icon: <IconCheck size={16} />,
         });
+
+        // 2. Сохраняем пароль (и департамент) только при УСПЕШНОМ входе
+        localStorage.setItem(STORAGE_KEYS.PASSWORD, values.password);
+        localStorage.setItem(STORAGE_KEYS.DEPARTMENT, values.departmentName);
+
         setAccessToken(data.accessToken);
         setIsAuth(true, false);
         setDepartmentName(values.departmentName);
@@ -78,6 +104,9 @@ export const TestRunnerAuthForm = () => {
           color: "red",
           icon: <IconAlertCircle size={16} />,
         });
+        
+        // При ошибке мы НЕ очищаем localStorage, но очищаем поле ввода
+        // чтобы пользователь попробовал снова
         form.setFieldValue("password", "");
         form.setFieldError("password", "Неверные данные");
       },
@@ -119,6 +148,8 @@ export const TestRunnerAuthForm = () => {
             }
             radius="md"
             size="md"
+            // Добавляем атрибут, чтобы браузер не пытался перекрыть наше значение
+            autoComplete="current-password" 
             {...form.getInputProps("password")}
           />
 

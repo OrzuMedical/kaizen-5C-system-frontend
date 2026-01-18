@@ -1,5 +1,3 @@
-// shared/ui/OTable/ui.tsx (Исправленный код)
-
 import {
   ActionIcon,
   Group,
@@ -8,6 +6,7 @@ import {
   Table,
   Tooltip,
   Text,
+  Center,
 } from "@mantine/core";
 import {
   IconArrowsSort,
@@ -16,9 +15,8 @@ import {
   IconSortDescending,
   IconTrash,
 } from "@tabler/icons-react";
-import React, { useMemo } from "react"; // ⭐️ Импортируем useEffect
+import React, { useMemo } from "react";
 import type { ColumnDefinition, OTableAction } from "./types";
-import { parseDate } from "@/shared/helpers/data";
 
 interface OTableProps<T extends { id: number | string }> {
   data: T[];
@@ -27,7 +25,7 @@ interface OTableProps<T extends { id: number | string }> {
   sortBy: string;
   searchTerms?: string;
   searchKey?: keyof T | (keyof T)[];
-  actions: OTableAction<T>[];
+  actions?: OTableAction<T>[]; // Сделали опциональным, чтобы не ломалось, если actions нет
   onSortChange: (newSortBy: string) => void;
 }
 
@@ -43,6 +41,18 @@ const getSortIcon = (keyName: string, sortBy: string) => {
   );
 };
 
+// Функция для определения цвета кнопки действия
+const getActionColor = (type: string) => {
+  switch (type) {
+    case "edit":
+      return "blue";
+    case "delete":
+      return "red";
+    default:
+      return "gray"; // Для custom действий (например, "Подробнее") нейтральный цвет
+  }
+};
+
 export const OTable = <T extends { id: number | string }>({
   data,
   columns,
@@ -50,12 +60,14 @@ export const OTable = <T extends { id: number | string }>({
   sortBy,
   searchTerms,
   searchKey,
-  actions,
+  actions = [], // Значение по умолчанию
   onSortChange,
 }: OTableProps<T>) => {
+  
   const sortedAndFilteredData = useMemo(() => {
     let filtered = data;
 
+    // 1. Фильтрация
     if (searchTerms && searchTerms.trim()) {
       const term = searchTerms.toLowerCase().trim();
 
@@ -69,11 +81,16 @@ export const OTable = <T extends { id: number | string }>({
           if (typeof value === "string") {
             return value.toLowerCase().includes(term);
           }
+          // Можно добавить поиск по числам, если нужно
+          if (typeof value === "number") {
+             return value.toString().includes(term);
+          }
           return false;
         });
       });
     }
 
+    // 2. Сортировка
     const [key, direction] = sortBy.split("_");
     const isAsc = direction === "asc";
     const sortKey = key as keyof T;
@@ -84,26 +101,36 @@ export const OTable = <T extends { id: number | string }>({
       let aValue: any = a[sortKey];
       let bValue: any = b[sortKey];
 
+      // Обработка дат (предполагаем формат DD.MM.YYYY или ISO)
       if (
-        sortKey === "registrationDate" ||
+        sortKey === "registrationDate" || 
+        sortKey === "completedAt" ||
         (typeof aValue === "string" && aValue.match(/^\d{2}\.\d{2}\.\d{4}$/))
       ) {
-        // ... (логика парсинга дат)
-        // Для демонстрации исправления оставим логику как есть, предполагая, что parseDate стабилен
-        aValue = parseDate(aValue).getTime();
-        bValue = parseDate(bValue).getTime();
+        try {
+            // Если у вас есть утилита parseDate, используйте её. 
+            // Если это ISO строка, можно просто new Date()
+            const dateA = new Date(aValue).getTime(); 
+            const dateB = new Date(bValue).getTime();
+            
+            // Проверка на валидность даты
+            if (!isNaN(dateA) && !isNaN(dateB)) {
+                aValue = dateA;
+                bValue = dateB;
+            }
+        } catch (e) {
+            console.warn("Date parsing error", e);
+        }
       }
 
-      // ... (сравнение)
       if (aValue < bValue) return isAsc ? -1 : 1;
       if (aValue > bValue) return isAsc ? 1 : -1;
       return 0;
     });
 
-    return dataToSort; // ⭐️ Возвращаем новый массив
+    return dataToSort;
   }, [data, searchTerms, sortBy, searchKey]);
 
-  // --- Обработчик клика по заголовку (Остается без изменений) ---
   const handleHeaderClick = (keyName: keyof T | "actions") => {
     const column = columns.find((c) => c.key === keyName);
     if (!column || !column.sortable) return;
@@ -115,13 +142,12 @@ export const OTable = <T extends { id: number | string }>({
     if (currentKey === key) {
       newDirection = currentDirection === "asc" ? "desc" : "asc";
     } else {
-      newDirection = key === "registrationDate" ? "desc" : "asc";
+        // Для дат часто удобнее сразу desc, но это опционально
+        newDirection = "asc";
     }
-    // Этот вызов происходит только по клику (в обработчике события), что безопасно.
     onSortChange(`${key}_${newDirection}`);
   };
 
-  // ... (rows генерация остается без изменений)
   const rows = sortedAndFilteredData.map((row) => (
     <Table.Tr key={row.id}>
       {columns.map((col) => (
@@ -131,28 +157,34 @@ export const OTable = <T extends { id: number | string }>({
             textAlign: col.numeric ? "right" : "left",
             fontWeight: col.key === columns[0].key ? 600 : "normal",
           }}
-          c={col.key === "registrationDate" ? "dimmed" : undefined}
+          c={col.key === "registrationDate" || col.key === "completedAt" ? "dimmed" : undefined}
         >
           {col.render ? (
             col.render(row)
           ) : col.key === "actions" ? (
-            <Group gap="xs" wrap="nowrap">
+            <Group gap="xs" wrap="nowrap" justify="flex-end">
               {actions.map((action, index) => (
                 <Tooltip
                   key={index}
-                  label={action.type === "edit" ? "Редактировать" : "Удалить"}
+                  label={action.label || (action.type === "edit" ? "Редактировать" : "Удалить")}
+                  withArrow
                 >
                   <ActionIcon
                     variant="light"
-                    color={action.type === "edit" ? "blue" : "red"}
-                    // ⭐️ onClick — это безопасно
-                    onClick={() => action.onClick(row)}
-                    size="sm"
+                    color={getActionColor(action.type)}
+                    onClick={(e) => {
+                        e.stopPropagation(); // Чтобы клик не триггерил row click, если он есть
+                        action.onClick(row);
+                    }}
+                    size="md"
                   >
-                    {action.type === "edit" ? (
-                      <IconPencil style={{ width: rem(16), height: rem(16) }} />
+                    {/* ⭐️ ГЛАВНОЕ ИСПРАВЛЕНИЕ ЗДЕСЬ ⭐️ */}
+                    {action.icon ? (
+                      action.icon
+                    ) : action.type === "edit" ? (
+                      <IconPencil style={{ width: rem(18), height: rem(18) }} />
                     ) : (
-                      <IconTrash style={{ width: rem(16), height: rem(16) }} />
+                      <IconTrash style={{ width: rem(18), height: rem(18) }} />
                     )}
                   </ActionIcon>
                 </Tooltip>
@@ -174,10 +206,11 @@ export const OTable = <T extends { id: number | string }>({
             {columns.map((col) => (
               <Table.Th
                 key={col.key as string}
-                onClick={() => handleHeaderClick(col.key)} // ⭐️ onClick — это безопасно
+                onClick={() => handleHeaderClick(col.key)}
                 style={{
                   cursor: col.sortable ? "pointer" : "default",
                   textAlign: col.numeric ? "right" : "left",
+                  userSelect: 'none'
                 }}
               >
                 <Group
@@ -201,13 +234,15 @@ export const OTable = <T extends { id: number | string }>({
             <Table.Tr>
               <Table.Td
                 colSpan={columns.length}
-                style={{ textAlign: "center" }}
+                style={{ height: rem(100) }}
               >
-                <Text color="dimmed">
-                  {searchTerms
-                    ? "Нет результатов, соответствующих поиску."
-                    : noDataMessage}
-                </Text>
+                <Center h="100%">
+                    <Text c="dimmed">
+                    {searchTerms
+                        ? "Нет результатов, соответствующих поиску."
+                        : noDataMessage}
+                    </Text>
+                </Center>
               </Table.Td>
             </Table.Tr>
           )}

@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  deleteUserSolution,
   fetchBranchReport,
   fetchDepartmentReport,
   fetchUserAllSolutions,
@@ -42,3 +43,16 @@ export const useUserAllSolutions = (userId: number | null) =>
     queryFn: () => fetchUserAllSolutions(userId as number),
     enabled: !!userId,
   });
+
+export const useDeleteUserSolution = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (solutionId: number) => deleteUserSolution(solutionId),
+    onSuccess: (_) => {
+      queryClient.invalidateQueries({
+        queryKey: ["analytics", "user"],
+      });
+    },
+  });
+};
