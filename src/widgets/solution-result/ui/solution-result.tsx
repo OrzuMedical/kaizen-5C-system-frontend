@@ -25,6 +25,7 @@ interface FullSolutionResult {
   score: number;
   totalPointsPossible: number;
   completedAt: string;
+  departmentName: string | null;
   answers: Array<{
     isCorrect: boolean;
     pointsEarned: number;
@@ -55,7 +56,7 @@ const getUserAnswerDisplay = (answerItem: AnswerItem): string => {
       .map(
         (id) =>
           answerItem.question.answers.find((a) => a.id === id)?.text ??
-          "Неизвестный ответ"
+          "Неизвестный ответ",
       )
       .join(", ");
   }
@@ -175,9 +176,10 @@ export const SolutionResultWidget = () => {
       : 0;
 
   const correctCount = solution.answers.filter((a) => a.isCorrect).length;
+  console.log(solution);
 
   return (
-    <Box p="md" style={{ maxWidth: 600, margin: "0 auto" }}>
+    <Box p="md" style={{ maxWidth: 700, margin: "0 auto" }}>
       <Title order={1} size="h4">
         Результаты: {solution.user.firstName || solution.user.login}
       </Title>
@@ -213,6 +215,15 @@ export const SolutionResultWidget = () => {
           <Text size="lg" fw={700}>
             {new Date(solution.completedAt).toLocaleDateString("ru-RU")}{" "}
             {new Date(solution.completedAt).toLocaleTimeString("ru-RU")}
+          </Text>
+        </Paper>
+
+        <Paper p="sm" withBorder>
+          <Text size="xs" c="dimmed">
+            Отделение
+          </Text>
+          <Text size="lg" fw={700}>
+            {solution.departmentName || "—"}
           </Text>
         </Paper>
       </Flex>

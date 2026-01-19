@@ -22,6 +22,7 @@ export interface FullSolutionResult {
   score: number;
   totalPointsPossible: number;
   completedAt: string;
+  departmentName: string | null;
   answers: Array<{
     isCorrect: boolean;
     pointsEarned: number;

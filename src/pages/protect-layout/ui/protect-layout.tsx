@@ -23,14 +23,13 @@ export const ProtectLayout = () => {
       )}
 
       <Flex>
-        {/* DESKTOP SIDEBAR */}
         {!isMobile && (
-          <Box>
+          <Box mah="100vh">
             <Navbar />
           </Box>
         )}
 
-        <Box w="100%" bg="#F9FAFB" p="md">
+        <Box mah="100vh" w="100%" bg="#F9FAFB" p="md">
           {/* MOBILE HEADER */}
           {isMobile && (
             <Flex mb="md" align="center">
