@@ -1,8 +1,5 @@
-import { OTable } from "@/shared/ui/table";
 import { useMemo, useState } from "react";
-import { UserControls } from "@/features/users/search-and-filter";
-// ⚠️ Предполагается, что эти типы уже обновлены в entities/user/model/types.ts
-import type { UserItem } from "@/entities/user/model/types";
+import { useNavigate } from "react-router-dom";
 import {
   Avatar,
   Badge,
@@ -17,40 +14,57 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { IconCheck, IconAlertCircle } from "@tabler/icons-react";
-import { useGenerateRandomColor } from "@/shared/hooks/use-generate-random-color";
+
+// Shared
+import { OTable } from "@/shared/ui/table";
 import type { ColumnDefinition, OTableAction } from "@/shared/ui/table/types";
+import { useGenerateRandomColor } from "@/shared/hooks/use-generate-random-color";
+
+// Entities
+import type { UserItem } from "@/entities/user/model/types";
+
+// Features (Users)
+import { UserControls } from "@/features/users/search-and-filter";
 import { useDeleteUser, useUsersList } from "@/features/users/lib/use-users";
-import { useNavigate } from "react-router-dom";
 
-const handleEdit = (user: UserItem) =>
-  console.log("Редактировать:", user.firstName || user.login);
+import { useBranchesList } from "@/features/branches/hooks/use-branches";
+import { useRolesQuery } from "@/features/roles/lib/api-queries";
+import { EditUserModal } from "@/features/users/edit-user-modal/edit-user-modal";
 
+// --- Хук конфигурации колонок ---
 interface UseUserColumnsResult {
   columns: ColumnDefinition<UserItem>[];
   actions: OTableAction<UserItem>[];
 }
 
 const useUserColumns = (
-  handleDeleteConfirm: (user: UserItem) => void
+  handleDeleteConfirm: (user: UserItem) => void,
+  handleEditClick: (user: UserItem) => void
 ): UseUserColumnsResult => {
   const getGroupColor = useGenerateRandomColor();
   const navigate = useNavigate();
 
   const userActions: OTableAction<UserItem>[] = useMemo(
     () => [
-      { type: "edit", onClick: handleEdit },
-      { type: "delete", onClick: handleDeleteConfirm },
+      { 
+        type: "edit", 
+        onClick: handleEditClick 
+      },
+      { 
+        type: "delete", 
+        onClick: handleDeleteConfirm 
+      },
     ],
-    [handleDeleteConfirm]
+    [handleDeleteConfirm, handleEditClick]
   );
 
-  const columns = useMemo(
+  const columns = useMemo<ColumnDefinition<UserItem>[]>(
     () => [
       {
-        key: "firstName" as const,
+        key: "firstName",
         label: "Имя",
         sortable: true,
-        render: (user: UserItem) => (
+        render: (user) => (
           <Group
             gap="sm"
             wrap="nowrap"
@@ -70,13 +84,16 @@ const useUserColumns = (
           </Group>
         ),
       },
-      // Колонка для отображения только имени (если нужно)
-      { key: "login" as const, label: "Логин", sortable: false },
+      { 
+        key: "login", 
+        label: "Логин", 
+        sortable: true 
+      },
       {
-        key: "branch" as const,
+        key: "branch",
         label: "Филиал",
         sortable: true,
-        render: (user: UserItem) => (
+        render: (user) => (
           <Badge
             color={getGroupColor(user.branch?.name || "")}
             variant="light"
@@ -87,10 +104,10 @@ const useUserColumns = (
         ),
       },
       {
-        key: "role" as const,
+        key: "role",
         label: "Роль",
         sortable: true,
-        render: (user: UserItem) => (
+        render: (user) => (
           <Badge
             color={getGroupColor(user.role?.name || "")}
             variant="light"
@@ -101,31 +118,54 @@ const useUserColumns = (
         ),
       },
       {
-        key: "createdAt" as const,
+        key: "createdAt",
         label: "Дата Создания",
         sortable: true,
-        render: (user: UserItem) =>
+        render: (user) =>
           user.createdAt
             ? new Date(user.createdAt).toLocaleDateString("ru-RU")
             : "-",
       },
-      { key: "actions" as const, label: "Действия" },
+      { key: "actions", label: "Действия" },
     ],
-    [getGroupColor]
+    [getGroupColor, navigate]
   );
 
   return { columns, actions: userActions };
 };
 
+// --- Основной виджет ---
 export const UsersTableWidget = () => {
+  // 1. Состояния фильтров и сортировки
   const [searchTerm, setSearchTerm] = useState("");
   const [branchFilter, setBranchFilter] = useState("Все");
   const [roleFilter, setRoleFilter] = useState("Все");
   const [sortBy, setSortBy] = useState("createdAt_desc");
 
-  const { data: usersData, isLoading, isError } = useUsersList();
-  const deleteMutation = useDeleteUser();
+  // 2. Получение данных (Пользователи, Роли, Филиалы)
+  const { data: usersData, isLoading: isUsersLoading, isError } = useUsersList();
+  const { data: rolesData } = useRolesQuery();
+  const { data: branchesData } = useBranchesList();
 
+  // 3. Подготовка данных для Select в модалке (преобразование в {value, label})
+  const roleOptions = useMemo(() => {
+    if (!rolesData) return [];
+    return rolesData.map((role: any) => ({ // Используйте правильный тип RoleItem вместо any
+      value: String(role.id),
+      label: role.name, // или role.description, если нужно русское название
+    }));
+  }, [rolesData]);
+
+  const branchOptions = useMemo(() => {
+    if (!branchesData) return [];
+    return branchesData.map((branch) => ({
+      value: String(branch.id),
+      label: branch.name,
+    }));
+  }, [branchesData]);
+
+  // 4. Логика удаления
+  const deleteMutation = useDeleteUser();
   const [
     deleteModalOpened,
     { open: openDeleteModal, close: closeDeleteModal },
@@ -136,8 +176,6 @@ export const UsersTableWidget = () => {
     setUserToDelete(user);
     openDeleteModal();
   };
-
-  const { columns, actions } = useUserColumns(handleDeleteConfirm);
 
   const handleExecuteDelete = () => {
     if (userToDelete) {
@@ -166,6 +204,22 @@ export const UsersTableWidget = () => {
     }
   };
 
+  // 5. Логика редактирования
+  const [
+    editModalOpened, 
+    { open: openEditModal, close: closeEditModal }
+  ] = useDisclosure(false);
+  const [userToEdit, setUserToEdit] = useState<UserItem | null>(null);
+
+  const handleEditClick = (user: UserItem) => {
+    setUserToEdit(user);
+    openEditModal();
+  };
+
+  // 6. Инициализация колонок с передачей хендлеров
+  const { columns, actions } = useUserColumns(handleDeleteConfirm, handleEditClick);
+
+  // 7. Фильтрация данных на клиенте
   const filteredUsers = useMemo(() => {
     let users = usersData || [];
 
@@ -189,7 +243,8 @@ export const UsersTableWidget = () => {
     return users;
   }, [searchTerm, branchFilter, roleFilter, usersData]);
 
-  if (isLoading) {
+  // 8. Рендер
+  if (isUsersLoading) {
     return (
       <Center p="xl" style={{ height: 300 }}>
         <Loader size="lg" />
@@ -201,7 +256,7 @@ export const UsersTableWidget = () => {
   if (isError) {
     return (
       <Center p="xl" style={{ height: 300 }}>
-        <Text color="red">
+        <Text c="red">
           Ошибка загрузки данных. Проверьте соединение с API.
         </Text>
       </Center>
@@ -210,6 +265,7 @@ export const UsersTableWidget = () => {
 
   return (
     <>
+      {/* Панель управления (Поиск и фильтры) */}
       <UserControls
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
@@ -219,6 +275,7 @@ export const UsersTableWidget = () => {
         onRoleFilterChange={setRoleFilter}
       />
 
+      {/* Таблица */}
       <OTable<UserItem>
         data={filteredUsers}
         columns={columns}
@@ -230,6 +287,7 @@ export const UsersTableWidget = () => {
         onSortChange={setSortBy}
       />
 
+      {/* Модальное окно удаления */}
       <Modal
         opened={deleteModalOpened}
         onClose={closeDeleteModal}
@@ -239,7 +297,7 @@ export const UsersTableWidget = () => {
         centered
       >
         <Text c="red" size="sm">
-          Вы уверены, что хотите удалить этого пользователя?
+          Вы уверены, что хотите удалить этого пользователя? Это действие нельзя отменить.
         </Text>
         <Group justify="flex-end" mt="md">
           <Button
@@ -258,6 +316,18 @@ export const UsersTableWidget = () => {
           </Button>
         </Group>
       </Modal>
+
+      {/* Модальное окно редактирования */}
+      <EditUserModal
+        opened={editModalOpened}
+        onClose={() => {
+          closeEditModal();
+          setUserToEdit(null);
+        }}
+        user={userToEdit}
+        roles={roleOptions}
+        branches={branchOptions}
+      />
     </>
   );
 };

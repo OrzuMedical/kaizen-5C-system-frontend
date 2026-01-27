@@ -7,6 +7,7 @@ import {
   registerUserRequest,
   fetchUsersList,
   deleteUserByIdRequest,
+  updateUserRequest,
 } from "@/entities/user/api/user.api";
 import { queryClient } from "@/shared/api/query-client";
 import type {
@@ -23,6 +24,18 @@ export const useUsersList = () => {
     queryKey: USERS_LIST_KEY,
     queryFn: fetchUsersList,
     staleTime: 1000 * 60 * 5,
+  });
+};
+
+export const useUpdateUser = () => {
+  return useMutation({
+    mutationFn: updateUserRequest,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["users", "list"] });
+    },
+    onError: (error) => {
+      console.error("User update failed:", error);
+    },
   });
 };
 

@@ -67,3 +67,7 @@ export interface CreateUserPayload {
   roleId: number | null;
   branchId: number | null;
 }
+
+export interface UpdateUserPayload extends Partial<CreateUserPayload> {
+  id: number;
+}

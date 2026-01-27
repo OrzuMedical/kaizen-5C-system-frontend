@@ -4,6 +4,7 @@ import type {
   UserItem,
   CreateUserPayload,
   UserRegistrationResponse,
+  UpdateUserPayload,
 } from "../model/types";
 
 export const registerUserRequest = async (
@@ -13,6 +14,14 @@ export const registerUserRequest = async (
     "/users/register",
     payload
   );
+  return response.data;
+};
+
+export const updateUserRequest = async (payload: UpdateUserPayload): Promise<UserItem> => {
+  const { id, ...data } = payload;
+  if (!data.password) delete data.password;
+  
+  const response = await $api.patch<UserItem>(`/users/${id}`, data);
   return response.data;
 };
 
