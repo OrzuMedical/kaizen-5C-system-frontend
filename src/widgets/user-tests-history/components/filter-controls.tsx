@@ -6,6 +6,7 @@ import {
   IconListDetails,
   IconSearch,
 } from "@tabler/icons-react";
+import { useMemo } from "react";
 
 interface FilterControlsProps {
   searchTerm: string;
@@ -23,32 +24,44 @@ export const FilterControls = ({
   onDepartmentFilterChange,
   branchFilter,
   onBranchFilterChange,
-}: FilterControlsProps) => (
-  <Flex gap="md" mb="xl" align="center">
-    <TextInput
-      placeholder="Поиск по названию теста"
-      leftSection={<IconSearch size={16} />}
-      value={searchTerm}
-      onChange={(event) => onSearchChange(event.currentTarget.value)}
-      style={{ flexGrow: 1 }}
-    />
-    <Select
-      placeholder="Все Отделы"
-      data={DEPARTMENTS_OPTIONS}
-      value={departmentFilter}
-      onChange={(value) => onDepartmentFilterChange(value || "Все Отделы")}
-      leftSection={<IconListDetails size={16} />}
-    />
-    <Select
-      placeholder="Все Филиалы"
-      data={["Все Филиалы", "Москва", "Санкт-Петербург"]}
-      value={branchFilter}
-      onChange={(value) => onBranchFilterChange(value || "Все Филиалы")}
-      leftSection={<IconCircleFilled size={16} />}
-    />
-    {/* ⚠️ Компонент DateRangePicker должен быть здесь */}
-    <Button variant="default" leftSection={<IconFilterStar size={16} />}>
-      Фильтр
-    </Button>
-  </Flex>
-);
+}: FilterControlsProps) => {
+  // Превращаем объект в массив строк и добавляем пункт "Все Отделы" для сброса фильтра
+  const departmentsData = useMemo(() => {
+    const departmentsArray = Object.values(DEPARTMENTS_OPTIONS);
+    return ["Все Отделы", ...departmentsArray];
+  }, []);
+
+  return (
+    <Flex gap="md" mb="xl" align="center">
+      <TextInput
+        placeholder="Поиск по названию теста"
+        leftSection={<IconSearch size={16} />}
+        value={searchTerm}
+        onChange={(event) => onSearchChange(event.currentTarget.value)}
+        style={{ flexGrow: 1 }}
+      />
+      
+      <Select
+        placeholder="Все Отделы"
+        data={departmentsData} // Передаем сгенерированный массив
+        value={departmentFilter}
+        onChange={(value) => onDepartmentFilterChange(value || "Все Отделы")}
+        leftSection={<IconListDetails size={16} />}
+        searchable // Добавил searchable, чтобы в большом списке было легче искать
+      />
+      
+      <Select
+        placeholder="Все Филиалы"
+        data={["Все Филиалы", "Москва", "Санкт-Петербург"]}
+        value={branchFilter}
+        onChange={(value) => onBranchFilterChange(value || "Все Филиалы")}
+        leftSection={<IconCircleFilled size={16} />}
+      />
+      
+      {/* ⚠️ Компонент DateRangePicker должен быть здесь */}
+      <Button variant="default" leftSection={<IconFilterStar size={16} />}>
+        Фильтр
+      </Button>
+    </Flex>
+  );
+};

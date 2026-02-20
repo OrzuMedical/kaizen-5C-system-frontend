@@ -53,33 +53,41 @@ const FilterControls = ({
   onDepartmentFilterChange,
   branchFilter,
   onBranchFilterChange,
-}: FilterControlsProps) => (
-  <Flex gap="md" mb="xl" align="center" direction={{ base: 'column', sm: 'row' }}>
-    <TextInput
-      placeholder="Поиск по названию теста"
-      leftSection={<IconSearch size={16} />}
-      value={searchTerm}
-      onChange={(event) => onSearchChange(event.currentTarget.value)}
-      style={{ flexGrow: 1, width: '100%' }}
-    />
-    <Select
-      placeholder="Все Отделы"
-      data={DEPARTMENTS_OPTIONS}
-      value={departmentFilter}
-      onChange={(value) => onDepartmentFilterChange(value || "Все Отделы")}
-      leftSection={<IconListDetails size={16} />}
-      style={{ width: '100%', sm: 'auto' }}
-    />
-    <Select
-      placeholder="Все Филиалы"
-      data={["Все Филиалы", "Москва", "Санкт-Петербург"]}
-      value={branchFilter}
-      onChange={(value) => onBranchFilterChange(value || "Все Филиалы")}
-      leftSection={<IconCircleFilled size={16} />}
-      style={{ width: '100%', sm: 'auto' }}
-    />
-  </Flex>
-);
+}: FilterControlsProps) => {
+  // Преобразуем объект DEPARTMENTS_OPTIONS в массив строк для Mantine Select
+  const departmentsData = useMemo(() => {
+    return ["Все Отделы", ...Object.values(DEPARTMENTS_OPTIONS)];
+  }, []);
+
+  return (
+    <Flex gap="md" mb="xl" align="center" direction={{ base: 'column', sm: 'row' }}>
+      <TextInput
+        placeholder="Поиск по названию теста"
+        leftSection={<IconSearch size={16} />}
+        value={searchTerm}
+        onChange={(event) => onSearchChange(event.currentTarget.value)}
+        style={{ flexGrow: 1, width: '100%' }}
+      />
+      <Select
+        placeholder="Все Отделы"
+        data={departmentsData} // Передаем корректный массив
+        value={departmentFilter}
+        onChange={(value) => onDepartmentFilterChange(value || "Все Отделы")}
+        leftSection={<IconListDetails size={16} />}
+        style={{ width: '100%', sm: 'auto' }}
+        searchable // Добавлено для удобного поиска по длинному списку
+      />
+      <Select
+        placeholder="Все Филиалы"
+        data={["Все Филиалы", "Москва", "Санкт-Петербург"]} // При желании это тоже можно сделать динамическим
+        value={branchFilter}
+        onChange={(value) => onBranchFilterChange(value || "Все Филиалы")}
+        leftSection={<IconCircleFilled size={16} />}
+        style={{ width: '100%', sm: 'auto' }}
+      />
+    </Flex>
+  );
+};
 
 // --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
 
@@ -113,17 +121,16 @@ const useSolutionColumns = (
 ): UseSolutionColumnsResult => {
   const navigate = useNavigate();
 
-  // ⚠️ ИСПРАВЛЕНИЕ ЗДЕСЬ: type заменен с "icon" на "custom"
   const actions: OTableAction<UserSolutionItem>[] = useMemo(
     () => [
       { 
-        type: "custom", // Было "icon", стало "custom" согласно TS интерфейсу
+        type: "custom", 
         label: "Подробнее",
         icon: <IconEye size={18} />, 
         onClick: handleViewDetails 
       },
       {
-        type: "custom", // Было "icon", стало "custom"
+        type: "custom", 
         label: "Удалить",
         icon: <IconTrash size={18} color="var(--mantine-color-red-6)" />, 
         onClick: handleDeleteRequest,
