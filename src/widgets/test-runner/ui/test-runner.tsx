@@ -10,12 +10,16 @@ import {
   Group,
   Loader,
   Center,
+  Container,
+  Paper,
+  ThemeIcon,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
   IconArrowRight,
-  // IconPlayerSkipForward,
   IconCheck,
+  IconPlayerPlay,
+  IconBrain,
 } from "@tabler/icons-react";
 
 import {
@@ -38,8 +42,6 @@ export const TestRunnerWidget = () => {
   const testId = testIdParam ? parseInt(testIdParam, 10) : NaN;
   const departmentName = useUserStore((state) => state.departmentName);
   const navigate = useNavigate();
-
-  console.log(departmentName, "departmentName");
 
   if (isNaN(testId) || testId <= 0 || !departmentName) {
     return <Navigate to={APP_PATHS.HOME} replace />;
@@ -83,6 +85,7 @@ export const TestRunnerWidget = () => {
     (!!currentSubmissionState.selectedAnswerIds ||
       !!currentSubmissionState.userAnswerText);
 
+  // Прогресс бар
   const progressPercent = ((currentQuestionIndex + 1) / totalQuestions) * 100;
 
   const handleAnswerChange = useCallback((submission: AnswerSubmissionDto) => {
@@ -98,6 +101,7 @@ export const TestRunnerWidget = () => {
       notifications.show({
         title: "Ошибка",
         message: "Структура теста не загружена.",
+        color: "red",
       });
       return;
     }
@@ -106,14 +110,16 @@ export const TestRunnerWidget = () => {
       onSuccess: (solution) => {
         setSolutionId(solution.id);
         notifications.show({
-          title: "Тест начат",
-          message: `ID сессии: ${solution.id}`,
+          title: "Тестирование начато",
+          message: "Удачи!",
+          color: "blue",
         });
       },
       onError: () =>
         notifications.show({
           title: "Ошибка",
           message: "Не удалось начать сессию. Проверьте права.",
+          color: "red",
         }),
     });
   };
@@ -134,17 +140,17 @@ export const TestRunnerWidget = () => {
       onSuccess: (solution) => {
         notifications.show({
           title: "Тест завершен!",
-          message: `Набрано баллов: ${solution.score} из ${solution.totalPointsPossible}`,
+          message: `Результат сохранен. Баллы: ${solution.score}`,
           icon: <IconCheck size={16} />,
           color: "green",
         });
         navigate(`/solutions/${solution.id}/result`);
-        console.log("Test finished! Score:", solution.score);
       },
       onError: () =>
         notifications.show({
           title: "Ошибка",
           message: "Не удалось отправить ответы.",
+          color: "red",
         }),
     });
   };
@@ -156,139 +162,143 @@ export const TestRunnerWidget = () => {
       notifications.show({
         title: "Внимание",
         message: "Пожалуйста, выберите ответ перед переходом.",
-        color: "red",
+        color: "orange",
       });
       return;
     }
 
-    // Если это последний вопрос, завершаем тест
     if (isLastQuestion) {
       handleFinishTest();
     } else {
-      // Переходим к следующему вопросу
       setCurrentQuestionIndex((prev) => prev + 1);
     }
   };
 
-  // const handleSkip = () => {
-  //   if (currentQuestion && !userAnswersMap.has(currentQuestion.id)) {
-  //     handleAnswerChange({
-  //       questionId: currentQuestion.id,
-  //       selectedAnswerIds: null,
-  //       userAnswerText: null,
-  //     });
-  //   }
-
-  //   if (isLastQuestion) {
-  //     handleFinishTest();
-  //   } else {
-  //     setCurrentQuestionIndex((prev) => prev + 1);
-  //   }
-  // };
-
-  if (isLoadingStructure) {
+  // Экраны загрузки и ошибок
+  if (isLoadingStructure || startAttemptMutation.isPending) {
     return (
-      <Center style={{ height: "100vh" }}>
-        <Loader size="lg" />
-        <Text ml="md">Загрузка структуры теста...</Text>
+      <Center style={{ height: "100vh", backgroundColor: "var(--mantine-color-gray-0)" }}>
+        <Flex direction="column" align="center" gap="md">
+          <Loader size="lg" type="dots" color="blue" />
+          <Text c="dimmed">
+            {isLoadingStructure ? "Загрузка структуры теста..." : "Создание сессии..."}
+          </Text>
+        </Flex>
       </Center>
     );
   }
 
   if (isErrorStructure || totalQuestions === 0) {
     return (
-      <Center style={{ height: "100vh" }}>
-        <Text color="red">
-          Ошибка: Тест не найден или не содержит вопросов.
-        </Text>
+      <Center style={{ height: "100vh", backgroundColor: "var(--mantine-color-gray-0)" }}>
+        <Paper p="xl" radius="md" shadow="sm" withBorder>
+          <Text c="red" fw={500}>
+            Ошибка: Тест не найден или не содержит вопросов.
+          </Text>
+          <Button mt="md" variant="light" onClick={() => navigate(APP_PATHS.HOME)}>
+            Вернуться на главную
+          </Button>
+        </Paper>
       </Center>
     );
   }
 
-  if (!solutionId && !startAttemptMutation.isPending) {
+  // Экран приветствия (до начала теста)
+  if (!solutionId) {
     return (
-      <Center style={{ height: "80vh", flexDirection: "column" }}>
-        <Title order={2}>{testTitle}</Title>
-        <Text mt="md" mb="lg">
-          Готов начать тест? Всего **{totalQuestions}** вопросов.
-        </Text>
-        <Button onClick={handleStartTest} size="lg">
-          Начать Попытку
-        </Button>
+      <Center style={{ height: "100vh", backgroundColor: "var(--mantine-color-gray-0)" }} p="md">
+        <Container size="sm" w="100%">
+          <Paper shadow="md" radius="lg" p="xl" withBorder>
+            <Flex direction="column" align="center" ta="center">
+              <ThemeIcon size={80} radius="100%" color="blue" variant="light" mb="lg">
+                <IconBrain size={40} />
+              </ThemeIcon>
+
+              <Title order={2} mb="xs">
+                {testTitle}
+              </Title>
+              
+              <Text c="dimmed" size="md" mb="xl">
+                Вы готовы начать тестирование? <br />
+                Всего вопросов в тесте: <b>{totalQuestions}</b>.
+              </Text>
+
+              <Button
+                size="lg"
+                radius="md"
+                onClick={handleStartTest}
+                rightSection={<IconPlayerPlay size={20} />}
+                fullWidth
+              >
+                Начать попытку
+              </Button>
+            </Flex>
+          </Paper>
+        </Container>
       </Center>
     );
   }
 
-  if (startAttemptMutation.isPending) {
-    return (
-      <Center style={{ height: "80vh" }}>
-        <Loader size="lg" />
-        <Text ml="md">Создание сессии...</Text>
-      </Center>
-    );
-  }
-
+  // Главный экран прохождения теста
   return (
     <Flex direction="column" h="100vh" bg="gray.0">
-      {/* Header */}
-      <Box
-        px="xl"
-        py="md"
-        bg="white"
-        style={{ borderBottom: "1px solid var(--mantine-color-gray-3)" }}
-      >
-        <Group justify="space-between">
-          <Box>
-            <Title order={3}>{testTitle}</Title>
-            <Text size="sm" c="dimmed">
-              Вопрос {currentQuestionIndex + 1} из {totalQuestions}
+      {/* Шапка (Header) */}
+      <Box bg="white" style={{ borderBottom: "1px solid var(--mantine-color-gray-3)" }}>
+        <Container size="md" py="md">
+          <Group justify="space-between" mb="sm">
+            <Title order={4} style={{ flex: 1 }} lineClamp={1}>
+              {testTitle}
+            </Title>
+            <Text size="sm" fw={600} c="blue">
+              Вопрос {currentQuestionIndex + 1} / {totalQuestions}
             </Text>
-          </Box>
-        </Group>
+          </Group>
 
-        <Progress
-          value={progressPercent}
-          mt="md"
-          size="md"
-          radius="xl"
-          color="green"
-        />
+          <Progress
+            value={progressPercent}
+            size="sm"
+            radius="xl"
+            color="blue"
+            striped
+            animated={!isLastQuestion}
+          />
+        </Container>
       </Box>
 
-      {/* Content */}
-      <Box style={{ flex: 1, overflowY: "auto" }} px="md" py="xl">
-        <QuestionRenderer
-          question={currentQuestion!}
-          questionNumber={currentQuestionIndex + 1}
-          onAnswerChange={handleAnswerChange}
-          currentSubmission={currentSubmissionState}
-        />
+      {/* Основной контент (Вопросы) */}
+      <Box style={{ flex: 1, overflowY: "auto" }} py={{ base: "md", sm: "xl" }} px="md">
+        <Container size="md">
+          <Paper shadow="sm" radius="md" p={{ base: "md", sm: "xl" }} withBorder>
+            <QuestionRenderer
+              question={currentQuestion!}
+              questionNumber={currentQuestionIndex + 1}
+              onAnswerChange={handleAnswerChange}
+              currentSubmission={currentSubmissionState}
+            />
+          </Paper>
+        </Container>
       </Box>
 
-      {/* Footer */}
-      <Box
-        bg="white"
-        px="md"
-        py="md"
-        style={{
-          borderTop: "1px solid var(--mantine-color-gray-3)",
-        }}
-      >
-        <Group justify="space-between">
-          <Text size="sm" c="dimmed">
-            Ответ обязателен для перехода дальше
-          </Text>
+      {/* Подвал (Footer) */}
+      <Box bg="white" style={{ borderTop: "1px solid var(--mantine-color-gray-3)" }}>
+        <Container size="md" py="md">
+          <Group justify="space-between" align="center">
+            <Text size="sm" c="dimmed" display={{ base: "none", sm: "block" }}>
+              Ответ обязателен для перехода дальше
+            </Text>
 
-          <Button
-            size="lg"
-            color="green"
-            rightSection={<IconArrowRight size={20} />}
-            onClick={handleNext}
-            loading={submitMutation.isPending}
-          >
-            {isLastQuestion ? "Завершить тест" : "Следующий вопрос"}
-          </Button>
-        </Group>
+            <Button
+              size="md"
+              color={isLastQuestion ? "green" : "blue"}
+              rightSection={isLastQuestion ? <IconCheck size={20} /> : <IconArrowRight size={20} />}
+              onClick={handleNext}
+              loading={submitMutation.isPending}
+              style={{ flex: 1, maxWidth: "400px", marginLeft: "auto" }}
+            >
+              {isLastQuestion ? "Завершить тест" : "Следующий вопрос"}
+            </Button>
+          </Group>
+        </Container>
       </Box>
     </Flex>
   );

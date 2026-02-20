@@ -4,6 +4,7 @@ import { useUserStore } from "@/entities/user";
 import { useNavigate } from "react-router-dom";
 import { APP_PATHS } from "@/shared/constants/app-paths";
 import {
+  checkPasswordRequest,
   getAccessTokenByPassword,
   loginRequest,
   type LoginValues,
@@ -38,6 +39,18 @@ export const useLoginByPassword = (): UseMutationResult<
   return useMutation({
     mutationFn: async ({ password, departmentName }) => {
       return await getAccessTokenByPassword(password, departmentName);
+    },
+  });
+};
+
+export const useCheckPassword = (): UseMutationResult<
+  { branchName: string | null },
+  unknown,
+  string
+> => {
+  return useMutation({
+    mutationFn: async (password: string) => {
+      return await checkPasswordRequest(password);
     },
   });
 };

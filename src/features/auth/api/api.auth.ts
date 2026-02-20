@@ -34,3 +34,13 @@ export const getAccessTokenByPassword = async (
   );
   return response.data;
 };
+
+export const checkPasswordRequest = async (
+  password: string
+): Promise<{ branchName: string | null }> => {
+  const response = await $api.post<{ branchName: string | null }>(
+    "/auth/check-password",
+    { password }
+  );
+  return response.data;
+};
