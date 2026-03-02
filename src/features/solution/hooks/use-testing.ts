@@ -8,6 +8,8 @@ import {
   startAttemptRequest,
   submitAnswersRequest,
   fetchSolutionResult,
+  generateAiRecommendationRequest,
+  chatWithAiRequest,
 } from "@/entities/solution/api/solution.api";
 import type {
   SolutionItem,
@@ -69,5 +71,18 @@ export const useGetSolutionById = (
     enabled: isEnabled,
     staleTime: 1000 * 60 * 5,
     retry: 2,
+  });
+};
+
+export const useGenerateAiRecommendation = () => {
+  return useMutation({
+    mutationFn: (solutionId: number) => generateAiRecommendationRequest(solutionId),
+  });
+};
+
+export const useChatWithAi = (solutionId: number) => {
+  return useMutation({
+    mutationFn: (messages: { role: string; content: string }[]) => 
+      chatWithAiRequest(solutionId, messages),
   });
 };

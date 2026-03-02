@@ -31,3 +31,23 @@ export const fetchSolutionResult = async (
 
   return response.data;
 };
+
+export const generateAiRecommendationRequest = async (
+  solutionId: number
+): Promise<{ recommendation: string }> => {
+  const response = await $api.post<{ recommendation: string }>(
+    `/solutions/ai-generate/${solutionId}`
+  );
+  return response.data;
+};
+
+export const chatWithAiRequest = async (
+  solutionId: number,
+  messages: { role: string; content: string }[]
+): Promise<{ content: string }> => {
+  const response = await $api.post<{ content: string }>(
+    `/solutions/ai-chat/${solutionId}`,
+    { messages }
+  );
+  return response.data;
+};
