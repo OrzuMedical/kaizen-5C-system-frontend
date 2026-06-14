@@ -6,12 +6,11 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        # Передаем переменную при сборке Docker-образа
         - VITE_API_URL=${VITE_API_URL}
     container_name: kaizen-5c-frontend
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "3012:80"
     environment:
       - VITE_API_URL=${VITE_API_URL}
     networks:
