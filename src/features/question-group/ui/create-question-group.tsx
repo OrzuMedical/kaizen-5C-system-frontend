@@ -159,7 +159,8 @@ export const CreateQuestionGroup = () => {
       resetTestTitle(); 
       resetGroups();
       
-      const mockResponseUrl = `${import.meta.env.VITE_APP_URL}/tests/${response.id}`; 
+      const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
+      const mockResponseUrl = `${appUrl}/tests/${response.id}`;
       setServerResponse(mockResponseUrl);
       openSaveModal();
 
