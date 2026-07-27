@@ -12,7 +12,6 @@ export interface SolutionItem {
 }
 
 export interface SubmitSolutionPayload {
-  departmentName: string;
   answers: {
     questionId: string;
     selectedAnswerIds?: string[] | null; // Для множественного/одиночного выбора

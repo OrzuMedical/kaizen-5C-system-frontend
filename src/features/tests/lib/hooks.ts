@@ -11,6 +11,9 @@ import {
   type TestItem,
   deleteTestRequest,
   fetchTestById,
+  fetchTestForAttemptById,
+  updateTestRequest,
+  type TestDetails,
 } from "../api/test.api";
 import { queryClient } from "@/shared/api/query-client";
 
@@ -19,25 +22,40 @@ interface CreateTestVariables extends CreateTestPayload {
 }
 
 export const useCreateTest = (): UseMutationResult<
-  any,
+  TestDetails,
   unknown,
   CreateTestVariables
 > => {
   return useMutation({
     mutationFn: (variables) => {
       const { isGlobal, ...payload } = variables;
-
-      if (isGlobal) {
-        return createGlobalTestRequest(payload);
-      }
-      return createTestRequest(payload);
+      return isGlobal
+        ? createGlobalTestRequest(payload)
+        : createTestRequest(payload);
     },
-
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tests", "list"] });
     },
-    onError: (error) => {
-      console.error("Test creation failed:", error);
+  });
+};
+
+export const useUpdateTest = () => {
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: CreateTestPayload;
+    }) => updateTestRequest(id, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["tests", "list"] });
+      queryClient.invalidateQueries({
+        queryKey: ["tests", "item", variables.id],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["tests", "attempt", variables.id],
+      });
     },
   });
 };
@@ -54,21 +72,28 @@ export const useTestsList = () => {
 export const useDeleteTest = () => {
   return useMutation({
     mutationFn: (id: number) => deleteTestRequest(id),
-
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tests", "list"] });
-    },
-    onError: (error) => {
-      console.error("Test deletion failed:", error);
     },
   });
 };
 
 export const useFetchTestById = (id: number) => {
-  return useQuery<CreateTestPayload>({
+  return useQuery<TestDetails>({
     queryKey: ["tests", "item", id],
     queryFn: () => fetchTestById(id),
+    enabled: Number.isInteger(id) && id > 0,
     staleTime: 1000 * 60 * 5,
     retry: 2,
+  });
+};
+
+export const useFetchTestForAttemptById = (id: number) => {
+  return useQuery<TestDetails>({
+    queryKey: ["tests", "attempt", id],
+    queryFn: () => fetchTestForAttemptById(id),
+    enabled: Number.isInteger(id) && id > 0,
+    staleTime: 1000 * 60 * 5,
+    retry: false,
   });
 };

@@ -13,4 +13,5 @@ export interface OTableAction<T> {
   label?: string;
   onClick: (item: T) => void;
   icon?: React.ReactNode;
+  isVisible?: (item: T) => boolean;
 }

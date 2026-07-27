@@ -26,7 +26,7 @@ import {
   useStartAttempt,
   useSubmitAnswers,
 } from "@/features/solution/hooks/use-testing";
-import { useFetchTestById } from "@/features/tests/lib/hooks";
+import { useFetchTestForAttemptById } from "@/features/tests/lib/hooks";
 import { useUserStore } from "@/entities/user";
 
 import type {
@@ -43,10 +43,6 @@ export const TestRunnerWidget = () => {
   const departmentName = useUserStore((state) => state.departmentName);
   const navigate = useNavigate();
 
-  if (isNaN(testId) || testId <= 0 || !departmentName) {
-    return <Navigate to={APP_PATHS.HOME} replace />;
-  }
-
   const [solutionId, setSolutionId] = useState<number | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [userAnswersMap, setUserAnswersMap] = useState<
@@ -60,7 +56,7 @@ export const TestRunnerWidget = () => {
     data: rawData,
     isLoading: isLoadingStructure,
     isError: isErrorStructure,
-  } = useFetchTestById(testId);
+  } = useFetchTestForAttemptById(testId);
 
   const testStructure: TestFullDetails | null = useMemo(() => {
     if (!rawData) return null;
@@ -95,6 +91,10 @@ export const TestRunnerWidget = () => {
       return newMap;
     });
   }, []);
+
+  if (isNaN(testId) || testId <= 0 || !departmentName) {
+    return <Navigate to={APP_PATHS.HOME} replace />;
+  }
 
   const handleStartTest = () => {
     if (!testStructure) {
@@ -132,7 +132,6 @@ export const TestRunnerWidget = () => {
     );
 
     const payload: SubmitSolutionPayload = {
-      departmentName: departmentName,
       answers: answersArray,
     };
 

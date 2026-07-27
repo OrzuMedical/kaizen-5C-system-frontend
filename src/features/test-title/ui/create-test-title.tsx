@@ -1,10 +1,17 @@
-import { Box, Input, Text } from "@mantine/core";
+import { Box, Input, MultiSelect, Text } from "@mantine/core";
 import { useTestTitleStore } from "../model/store";
+import { getAllDepartments } from "@/shared/constants/departments";
 
 export const CreateTestTitle = () => {
   const title = useTestTitleStore((state) => state.title);
-  const error = useTestTitleStore((state) => state.error); // <-- Используем ошибку
+  const departmentNames = useTestTitleStore(
+    (state) => state.departmentNames
+  );
+  const error = useTestTitleStore((state) => state.error);
   const setTitle = useTestTitleStore((state) => state.setTitle);
+  const setDepartmentNames = useTestTitleStore(
+    (state) => state.setDepartmentNames
+  );
 
   return (
     <Box
@@ -25,7 +32,20 @@ export const CreateTestTitle = () => {
         placeholder="Введите название теста, например: 'Тест по основам 1С'"
         value={title}
         onChange={(event) => setTitle(event.currentTarget.value)}
-        error={error} // <-- Отображаем ошибку здесь
+        error={error}
+      />
+
+      <MultiSelect
+        mt="md"
+        label="Отделения"
+        description="Тест смогут пройти только выбранные отделения"
+        placeholder="Выберите одно или несколько отделений"
+        data={getAllDepartments()}
+        value={departmentNames}
+        onChange={setDepartmentNames}
+        searchable
+        clearable
+        required
       />
     </Box>
   );

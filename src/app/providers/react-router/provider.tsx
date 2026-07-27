@@ -14,6 +14,7 @@ import { UsersPage } from "@/pages/users";
 import { UserPage } from "@/pages/user";
 import { TestRunnerPage } from "@/pages/test-runner/ui/page";
 import { SolutionsPage } from "@/pages/solution"; // Убедитесь, что путь верный
+import { EditTestPage } from "@/pages/edit-test";
 
 const router = createBrowserRouter([
   {
@@ -52,6 +53,10 @@ const router = createBrowserRouter([
         path: APP_PATHS.RUN_TEST,
         element: <TestRunnerPage />,
       },
+      {
+        path: APP_PATHS.EDIT_TEST,
+        element: <EditTestPage />,
+      },
     ],
   },
   {
@@ -64,6 +69,6 @@ const router = createBrowserRouter([
   },
 ]);
 
-export const ReactRouterProvider = ({}) => {
+export const ReactRouterProvider = () => {
   return <RouterProvider router={router} />;
 };

@@ -27,6 +27,9 @@ const QuestionGroupSchema = z.object({
 
 export const TestStructureSchema = z.object({
   title: z.string().min(3, { message: "Название теста должно быть не менее 3 символов." }),
+  departmentNames: z
+    .array(z.string())
+    .min(1, { message: "Выберите хотя бы одно отделение." }),
   groups: z.array(QuestionGroupSchema).min(1, { message: "Тест должен содержать хотя бы одну группу вопросов." }),
 });
 
@@ -47,6 +50,7 @@ export const getFirstValidationError = (errors: ZodError) => {
     
     // 2. Заменяем ключи на читаемые названия
     .replace('title', 'Название Теста')
+    .replace('departmentNames', 'Отделения')
     .replace('name', 'Название')
     .replace('text', 'Текст')
     .replace('points', 'Баллы')

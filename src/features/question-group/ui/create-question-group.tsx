@@ -46,11 +46,21 @@ import { useQuestionStore, type QuestionGroup } from "@/entities/question";
 import { useTestTitleStore } from "@/features/test-title/model/store";
 import { getFirstValidationError, TestStructureSchema } from "@/entities/question/model/schema";
 // ⭐️ НОВЫЕ ИМПОРТЫ ДЛЯ СОХРАНЕНИЯ
-import { useCreateTest } from '@/features/tests/lib/hooks'; 
+import {
+  useCreateTest,
+  useUpdateTest,
+} from "@/features/tests/lib/hooks";
 import { AxiosError } from "axios";
 
+interface CreateQuestionGroupProps {
+  testId?: number;
+  onSaved?: () => void;
+}
 
-export const CreateQuestionGroup = () => {
+export const CreateQuestionGroup = ({
+  testId,
+  onSaved,
+}: CreateQuestionGroupProps) => {
   const groups = useQuestionStore((state) => state.groups);
   const activeGroupId = useQuestionStore((state) => state.activeGroupId);
   const setActiveGroup = useQuestionStore((state) => state.setActiveGroup);
@@ -62,6 +72,9 @@ export const CreateQuestionGroup = () => {
 
 
   const testTitle = useTestTitleStore((state) => state.title);
+  const departmentNames = useTestTitleStore(
+    (state) => state.departmentNames
+  );
   const setTestTitleError = useTestTitleStore((state) => state.setError);
   const resetTestTitle = useTestTitleStore((state) => state.resetTitle); 
   
@@ -69,6 +82,10 @@ export const CreateQuestionGroup = () => {
     mutateAsync: createTestMutate, 
     isPending: isSaving, 
   } = useCreateTest(); 
+  const {
+    mutateAsync: updateTestMutate,
+    isPending: isUpdating,
+  } = useUpdateTest();
 
   // Состояние модального окна для ответа сервера
   const [saveModalOpened, { open: openSaveModal, close: closeSaveModal }] =
@@ -127,6 +144,7 @@ export const CreateQuestionGroup = () => {
 
     const finalData = {
       title: testTitle,
+      departmentNames,
       groups: groups,
     };
 
@@ -154,9 +172,25 @@ export const CreateQuestionGroup = () => {
 
     
     try {
-      const response = await createTestMutate(validationResult.data);
-      
-      resetTestTitle(); 
+      const response = testId
+        ? await updateTestMutate({
+            id: testId,
+            payload: validationResult.data,
+          })
+        : await createTestMutate(validationResult.data);
+
+      if (testId) {
+        notifications.show({
+          title: "Изменения сохранены",
+          message: `Тест «${response.title}» успешно обновлён.`,
+          color: "green",
+          icon: <IconCheck size={16} />,
+        });
+        onSaved?.();
+        return;
+      }
+
+      resetTestTitle();
       resetGroups();
       
       const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
@@ -202,9 +236,9 @@ export const CreateQuestionGroup = () => {
             bg="green"
             size="md"
             onClick={handleSaveTest}
-            loading={isSaving} // 🆕 Состояние загрузки от React Query
+            loading={isSaving || isUpdating}
           >
-            Сохранить Весь Тест
+            {testId ? "Сохранить изменения" : "Сохранить Весь Тест"}
           </Button>
         </Group>
       </Flex>

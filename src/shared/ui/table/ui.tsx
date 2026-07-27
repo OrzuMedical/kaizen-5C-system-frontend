@@ -163,7 +163,9 @@ export const OTable = <T extends { id: number | string }>({
             col.render(row)
           ) : col.key === "actions" ? (
             <Group gap="xs" wrap="nowrap" justify="flex-end">
-              {actions.map((action, index) => (
+              {actions
+                .filter((action) => action.isVisible?.(row) ?? true)
+                .map((action, index) => (
                 <Tooltip
                   key={index}
                   label={action.label || (action.type === "edit" ? "Редактировать" : "Удалить")}
@@ -188,7 +190,7 @@ export const OTable = <T extends { id: number | string }>({
                     )}
                   </ActionIcon>
                 </Tooltip>
-              ))}
+                ))}
             </Group>
           ) : (
             (row[col.key as keyof T] as React.ReactNode)

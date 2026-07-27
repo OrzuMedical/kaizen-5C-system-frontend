@@ -36,7 +36,8 @@ export interface QuestionGroup {
 interface QuestionState {
   groups: QuestionGroup[];
   activeGroupId: string | null;
-  setActiveGroup: (id: string) => void;
+  setGroups: (groups: QuestionGroup[], activeGroupId?: string | null) => void;
+  setActiveGroup: (id: string | null) => void;
   addGroup: (name: string) => void;
   deleteGroup: (groupId: string) => void;
 
@@ -125,6 +126,11 @@ export const useQuestionStore = create(
           activeGroupId: getInitialGroupState()[0].id,
         }),
 
+      setGroups: (groups, activeGroupId) =>
+        set({
+          groups,
+          activeGroupId: activeGroupId ?? groups[0]?.id ?? null,
+        }),
       setActiveGroup: (id) => set({ activeGroupId: id }),
       addGroup: (name) =>
         set((state) => ({

@@ -22,6 +22,7 @@ export interface TestItem {
   id: number;
   title: string;
   groupsNames: string[];
+  departmentNames: string[];
   questionsCount: number;
   createdAt: string;
   groups?: QuestionGroup[];
@@ -32,6 +33,7 @@ export interface TestFullDetails {
   title: string;
   questionsCount: number;
   groupsNames: string[];
+  departmentNames: string[];
   createdAt: string;
   updatedAt: string;
   groups: QuestionGroup[];

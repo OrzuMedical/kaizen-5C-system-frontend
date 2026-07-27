@@ -20,7 +20,7 @@ import { useGenerateRandomColor } from "@/shared/hooks/use-generate-random-color
 import type { ColumnDefinition, OTableAction } from "@/shared/ui/table/types"; // Добавили OTableAction
 import type { TestItem } from "@/features/tests/api/test.api";
 import { useDeleteTest, useTestsList } from "@/features/tests/lib/hooks";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 // --- ХУК КОЛОНОК И ДЕЙСТВИЙ ---
 
@@ -43,12 +43,14 @@ const useTestColumns = (
         label: "Редактировать",
         icon: <IconPencil size={18} />,
         onClick: onEdit,
+        isVisible: (test) => test.canEdit,
       },
       {
         type: "custom", // Используем custom для иконки корзины
         label: "Удалить",
         icon: <IconTrash size={18} color="var(--mantine-color-red-6)" />,
         onClick: onDelete,
+        isVisible: (test) => test.canEdit,
       },
     ],
     [onEdit, onDelete]
@@ -74,6 +76,26 @@ const useTestColumns = (
                 {group}
               </Badge>
             ))}
+          </Group>
+        ),
+      },
+      {
+        key: "departmentNames" as const,
+        label: "Отделения",
+        sortable: false,
+        render: (test: TestItem) => (
+          <Group maw={260} gap="xs" wrap="wrap">
+            {(test.departmentNames ?? []).length > 0 ? (
+              test.departmentNames.map((department) => (
+                <Badge key={department} color="blue" variant="light" radius="sm">
+                  {department}
+                </Badge>
+              ))
+            ) : (
+              <Badge color="gray" variant="light" radius="sm">
+                Все отделения
+              </Badge>
+            )}
           </Group>
         ),
       },
@@ -118,7 +140,7 @@ const useTestColumns = (
 // --- ОСНОВНОЙ КОМПОНЕНТ ---
 
 export const TestsTableWidget = () => {
-  // const navigate = useNavigate();
+  const navigate = useNavigate();
 
   // Состояние
   const [searchTerm, setSearchTerm] = useState("");
@@ -137,9 +159,7 @@ export const TestsTableWidget = () => {
 
   // Обработчики событий
   const handleEdit = (test: TestItem) => {
-    // Логика перехода на страницу редактирования
-    console.log("Edit", test.id);
-    // navigate(`/tests/${test.id}/edit`);
+    navigate(`/tests/${test.id}/edit`);
   };
 
   const handleDeleteClick = (test: TestItem) => {
