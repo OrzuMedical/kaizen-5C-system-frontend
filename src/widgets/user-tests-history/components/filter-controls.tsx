@@ -1,4 +1,4 @@
-import { DEPARTMENTS_OPTIONS } from "@/shared/constants/departments";
+import { useAvailableDepartments } from "@/features/departments/hooks/use-departments";
 import { Button, Flex, Select, TextInput } from "@mantine/core";
 import {
   IconCircleFilled,
@@ -25,11 +25,13 @@ export const FilterControls = ({
   branchFilter,
   onBranchFilterChange,
 }: FilterControlsProps) => {
-  // Превращаем объект в массив строк и добавляем пункт "Все Отделы" для сброса фильтра
+  const { data: departments = [] } = useAvailableDepartments();
   const departmentsData = useMemo(() => {
-    const departmentsArray = Object.values(DEPARTMENTS_OPTIONS);
-    return ["Все Отделы", ...departmentsArray];
-  }, []);
+    const names = Array.from(
+      new Set(departments.map((department) => department.name))
+    );
+    return ["Все Отделы", ...names];
+  }, [departments]);
 
   return (
     <Flex gap="md" mb="xl" align="center">

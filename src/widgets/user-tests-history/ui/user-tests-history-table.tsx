@@ -27,7 +27,7 @@ import { useNavigate } from "react-router-dom";
 
 import type { ColumnDefinition, OTableAction } from "@/shared/ui/table/types";
 import type { UserSolutionItem } from "@/entities/analytics/model/types";
-import { DEPARTMENTS_OPTIONS } from "@/shared/constants/departments";
+import { useAvailableDepartments } from "@/features/departments/hooks/use-departments";
 
 // Импортируем хуки
 import { 
@@ -54,10 +54,13 @@ const FilterControls = ({
   branchFilter,
   onBranchFilterChange,
 }: FilterControlsProps) => {
-  // Преобразуем объект DEPARTMENTS_OPTIONS в массив строк для Mantine Select
+  const { data: departments = [] } = useAvailableDepartments();
   const departmentsData = useMemo(() => {
-    return ["Все Отделы", ...Object.values(DEPARTMENTS_OPTIONS)];
-  }, []);
+    const names = Array.from(
+      new Set(departments.map((department) => department.name))
+    );
+    return ["Все Отделы", ...names];
+  }, [departments]);
 
   return (
     <Flex gap="md" mb="xl" align="center" direction={{ base: 'column', sm: 'row' }}>

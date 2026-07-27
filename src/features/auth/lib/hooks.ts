@@ -44,7 +44,11 @@ export const useLoginByPassword = (): UseMutationResult<
 };
 
 export const useCheckPassword = (): UseMutationResult<
-  { branchName: string | null },
+  {
+    branchId: number | null;
+    branchName: string | null;
+    departments: string[];
+  },
   unknown,
   string
 > => {

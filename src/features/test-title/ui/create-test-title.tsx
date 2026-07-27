@@ -1,6 +1,6 @@
 import { Box, Input, MultiSelect, Text } from "@mantine/core";
 import { useTestTitleStore } from "../model/store";
-import { getAllDepartments } from "@/shared/constants/departments";
+import { useAvailableDepartments } from "@/features/departments/hooks/use-departments";
 
 export const CreateTestTitle = () => {
   const title = useTestTitleStore((state) => state.title);
@@ -11,6 +11,10 @@ export const CreateTestTitle = () => {
   const setTitle = useTestTitleStore((state) => state.setTitle);
   const setDepartmentNames = useTestTitleStore(
     (state) => state.setDepartmentNames
+  );
+  const { data: departments = [], isLoading } = useAvailableDepartments();
+  const departmentOptions = Array.from(
+    new Set(departments.map((department) => department.name))
   );
 
   return (
@@ -40,9 +44,11 @@ export const CreateTestTitle = () => {
         label="Отделения"
         description="Тест смогут пройти только выбранные отделения"
         placeholder="Выберите одно или несколько отделений"
-        data={getAllDepartments()}
+        data={departmentOptions}
         value={departmentNames}
         onChange={setDepartmentNames}
+        disabled={isLoading}
+        nothingFoundMessage="Для филиала ещё не созданы отделения"
         searchable
         clearable
         required

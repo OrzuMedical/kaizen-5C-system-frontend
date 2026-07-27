@@ -18,12 +18,11 @@ import {
   IconAlertCircle,
   IconArrowLeft,
 } from "@tabler/icons-react";
-import { useMemo, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { AxiosError } from "axios";
 import { useLoginByPassword, useCheckPassword } from "../../lib/hooks"; // Импортируем новый хук
 import { useUserStore } from "@/entities/user";
 import { setAccessToken } from "@/shared/lib/auth";
-import { BRANCH_DEPARTMENTS, getAllDepartments } from "@/shared/constants/departments";
 
 interface AuthFormValues {
   password: string;
@@ -38,6 +37,9 @@ const STORAGE_KEYS = {
 export const TestRunnerAuthForm = () => {
   const [step, setStep] = useState<1 | 2>(1);
   const [userBranch, setUserBranch] = useState<string | null>(null);
+  const [availableDepartments, setAvailableDepartments] = useState<string[]>(
+    []
+  );
 
   const checkPasswordMutation = useCheckPassword();
   const loginMutation = useLoginByPassword();
@@ -70,23 +72,10 @@ export const TestRunnerAuthForm = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Динамически вычисляем доступные отделения на основе филиала
-  const departmentData = useMemo(() => {
-    let deps: string[] = [];
-    
-    // Если филиал определен и он есть в наших константах
-    if (userBranch && BRANCH_DEPARTMENTS[userBranch]) {
-      deps = BRANCH_DEPARTMENTS[userBranch];
-    } else {
-      // Иначе показываем все отделения из всех филиалов
-      deps = getAllDepartments();
-    }
-
-    return deps.map((name) => ({
-      label: name,
-      value: name,
-    }));
-  }, [userBranch]);
+  const departmentData = availableDepartments.map((name) => ({
+    label: name,
+    value: name,
+  }));
 
   const handleStep1 = (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,9 +85,13 @@ export const TestRunnerAuthForm = () => {
     checkPasswordMutation.mutate(form.values.password, {
       onSuccess: (data) => {
         setUserBranch(data.branchName);
+        setAvailableDepartments(data.departments);
+        if (!data.departments.includes(form.values.departmentName)) {
+          form.setFieldValue("departmentName", "");
+        }
         setStep(2); // Переходим на второй шаг
       },
-      onError: (error: any) => {
+      onError: (error) => {
         const axiosError = error as AxiosError<{ message: string }>;
         const errorMessage = axiosError.response?.data?.message || "Неверный пароль";
         
@@ -134,7 +127,7 @@ export const TestRunnerAuthForm = () => {
         setIsAuth(true, false);
         setDepartmentName(form.values.departmentName);
       },
-      onError: (error: any) => {
+      onError: (error) => {
         const axiosError = error as AxiosError<{ message: string }>;
         const errorMessage = axiosError.response?.data?.message || "Ошибка входа";
 
@@ -207,6 +200,7 @@ export const TestRunnerAuthForm = () => {
               radius="md"
               size="md"
               searchable
+              nothingFoundMessage="Для филиала ещё не созданы отделения"
               {...form.getInputProps("departmentName")}
             />
           )}

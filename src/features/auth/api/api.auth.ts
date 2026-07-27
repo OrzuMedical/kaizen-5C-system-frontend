@@ -37,8 +37,16 @@ export const getAccessTokenByPassword = async (
 
 export const checkPasswordRequest = async (
   password: string
-): Promise<{ branchName: string | null }> => {
-  const response = await $api.post<{ branchName: string | null }>(
+): Promise<{
+  branchId: number | null;
+  branchName: string | null;
+  departments: string[];
+}> => {
+  const response = await $api.post<{
+    branchId: number | null;
+    branchName: string | null;
+    departments: string[];
+  }>(
     "/auth/check-password",
     { password }
   );
