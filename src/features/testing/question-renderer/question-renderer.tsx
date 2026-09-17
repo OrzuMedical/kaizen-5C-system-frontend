@@ -1,13 +1,15 @@
 import {
-  Stack,
-  Text,
-  Button,
-  Title,
+  Badge,
   Box,
+  Center,
+  Checkbox,
   Divider,
   Group,
-  Badge,
-  Center,
+  Radio,
+  Stack,
+  Text,
+  Textarea,
+  Title,
 } from "@mantine/core";
 import type { QuestionItem } from "@/entities/test/model/types";
 import type { AnswerSubmissionDto } from "@/entities/solution/model/types";
@@ -17,6 +19,8 @@ interface QuestionRendererProps {
   questionNumber: number;
   onAnswerChange: (submission: AnswerSubmissionDto) => void;
   currentSubmission: AnswerSubmissionDto | undefined;
+  compact?: boolean;
+  showError?: boolean;
 }
 
 export const QuestionRenderer = ({
@@ -24,10 +28,12 @@ export const QuestionRenderer = ({
   questionNumber,
   onAnswerChange,
   currentSubmission,
+  compact = false,
+  showError = false,
 }: QuestionRendererProps) => {
-  const selectedId = currentSubmission?.selectedAnswerIds?.[0] ?? null;
+  const selectedIds = currentSubmission?.selectedAnswerIds ?? [];
 
-  const handleSelect = (id: string) => {
+  const handleSingleSelect = (id: string) => {
     onAnswerChange({
       questionId: question.id,
       selectedAnswerIds: [id],
@@ -35,59 +41,129 @@ export const QuestionRenderer = ({
     });
   };
 
+  const handleMultipleSelect = (ids: string[]) => {
+    onAnswerChange({
+      questionId: question.id,
+      selectedAnswerIds: ids,
+      userAnswerText: null,
+    });
+  };
+
+  const handleTextChange = (text: string) => {
+    onAnswerChange({
+      questionId: question.id,
+      selectedAnswerIds: null,
+      userAnswerText: text,
+    });
+  };
+
+  const answerCardStyle = (selected: boolean) => ({
+    border: `1px solid var(--mantine-color-${selected ? "blue-5" : "gray-3"})`,
+    backgroundColor: selected
+      ? "var(--mantine-color-blue-0)"
+      : "var(--mantine-color-white)",
+    cursor: "pointer",
+    transition: "border-color 120ms ease, background-color 120ms ease",
+  });
+
   return (
     <Box
       bg="white"
-      p="xl"
+      p={{ base: "md", sm: compact ? "lg" : "xl" }}
       style={{
-        maxWidth: 500,
+        maxWidth: compact ? "none" : 620,
         margin: "0 auto",
-        boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+        borderRadius: "var(--mantine-radius-md)",
+        border: showError
+          ? "1px solid var(--mantine-color-red-5)"
+          : compact
+            ? "1px solid var(--mantine-color-gray-2)"
+            : undefined,
+        boxShadow: compact ? "none" : "0 4px 12px rgba(0,0,0,0.05)",
       }}
     >
-      {/* Header */}
-      <Group justify="space-between" mb="md">
-        <Title order={3}>Вопрос {questionNumber}</Title>
-        <Badge color="blue" size="lg" variant="light">
+      <Group justify="space-between" mb="md" align="center">
+        <Title order={compact ? 4 : 3}>Вопрос {questionNumber}</Title>
+        <Badge color="blue" size={compact ? "md" : "lg"} variant="light">
           {question.points} баллов
         </Badge>
       </Group>
 
-      <Divider mb="lg" />
+      <Divider mb={compact ? "md" : "lg"} />
 
-      {/* Question Text */}
-      <Text size="lg" fw={500} mb="xl">
+      <Text size={compact ? "md" : "lg"} fw={600} mb="lg">
         {question.text}
       </Text>
 
-      {/* Answer Buttons */}
-      <Stack>
-        {question.answers.slice(0, 2).map((answer) => {
-          const isSelected = selectedId === answer.id;
-          return (
-            <Button
-              key={answer.id}
-              variant={isSelected ? "filled" : "outline"}
-              color={isSelected ? "green" : "gray"}
-              radius="md"
-              size="lg"
-              fullWidth
-              onClick={() => handleSelect(answer.id)}
-              style={{
-                textAlign: "center",
-                padding: "1rem",
-                fontSize: "1rem",
-              }}
-            >
-              {answer.text}
-            </Button>
-          );
-        })}
-      </Stack>
+      {question.type === "text" ? (
+        <Textarea
+          aria-label={`Ответ на вопрос ${questionNumber}`}
+          placeholder="Введите ваш ответ"
+          value={currentSubmission?.userAnswerText ?? ""}
+          onChange={(event) => handleTextChange(event.currentTarget.value)}
+          autosize
+          minRows={3}
+          maxRows={8}
+          error={showError ? "Введите ответ" : undefined}
+        />
+      ) : question.type === "multiple" ? (
+        <Checkbox.Group value={selectedIds} onChange={handleMultipleSelect}>
+          <Stack gap="sm">
+            {question.answers.map((answer) => {
+              const selected = selectedIds.includes(answer.id);
+              return (
+                <Checkbox.Card
+                  key={answer.id}
+                  value={answer.id}
+                  p="md"
+                  radius="md"
+                  style={answerCardStyle(selected)}
+                >
+                  <Group wrap="nowrap" align="center">
+                    <Checkbox.Indicator />
+                    <Text fw={selected ? 600 : 400}>{answer.text}</Text>
+                  </Group>
+                </Checkbox.Card>
+              );
+            })}
+          </Stack>
+        </Checkbox.Group>
+      ) : (
+        <Radio.Group
+          value={selectedIds[0] ?? ""}
+          onChange={handleSingleSelect}
+        >
+          <Stack gap="sm">
+            {question.answers.map((answer) => {
+              const selected = selectedIds.includes(answer.id);
+              return (
+                <Radio.Card
+                  key={answer.id}
+                  value={answer.id}
+                  p="md"
+                  radius="md"
+                  style={answerCardStyle(selected)}
+                >
+                  <Group wrap="nowrap" align="center">
+                    <Radio.Indicator />
+                    <Text fw={selected ? 600 : 400}>{answer.text}</Text>
+                  </Group>
+                </Radio.Card>
+              );
+            })}
+          </Stack>
+        </Radio.Group>
+      )}
 
       <Center mt="md">
-        <Text size="sm" c="dimmed">
-          Выберите один вариант
+        <Text size="sm" c={showError ? "red" : "dimmed"}>
+          {showError
+            ? "Ответьте на этот вопрос"
+            : question.type === "multiple"
+              ? "Можно выбрать несколько вариантов"
+              : question.type === "text"
+                ? "Введите ответ в свободной форме"
+                : "Выберите один вариант"}
         </Text>
       </Center>
     </Box>
